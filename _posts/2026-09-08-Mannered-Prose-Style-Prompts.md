@@ -27,6 +27,14 @@ Anthropic recently posted [some docs](https://platform.claude.com/docs/en/build-
 
 To work effectively with LLMs, we need to understand how our inputs and context shift model outputs. Engineers can build single-purpose eval sets for heavily reused tasks, but at least in my world almost all prompts are too specific, urgent, or context-dependent to stop and build an eval set. Shipping models with more thorough quantitative documentation of how prompt modifiers and added context affect generated outputs could make them better "daily drivers" in these typical use cases.
 
+[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/mannered)
+
+## Takeaways
+
+- "Avoid mannered prose" and "Keep it brief" are different instructions
+- Requesting a friendly tone results in more readable prose than requesting plain languge
+- Asking the model to be careful or verbose barely changes its responses, so those styles are closer to its "default".
+
 ## Background 
 
 If you are interested in this stuff, I recommend reading [Stolfo et al., Improving Instruction-Following through Activation Steering (ICLR 2025)](https://arxiv.org/abs/2410.12877). I will use a modified framework from that paper for this investigation.
@@ -207,7 +215,7 @@ Figure 9 shows how these measurements vary between task types for just our `plai
 
 It's pretty clear here that task type has a strong influence on these metrics. The relative positions of these distributions are roughly what you would expect from the task type. In general, diction features are stable across task types, but syntax features are determined by the specific task.  That across-task variability is the source of the `plain` cluster variance in Figure 7.
 
-I tried to replicate these results by using a set of steering vectors instead of the style prompt, but the results were not as consistent or helpful as just using the style prompt itself. More to come on that later.
+I tried to replicate these results by using a set of steering vectors instead of the style prompt, but the results were not as consistent or helpful as just using the style prompt itself. 
 
 ## Conclusion
 

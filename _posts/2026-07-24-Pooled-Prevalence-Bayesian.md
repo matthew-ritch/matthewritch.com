@@ -240,14 +240,6 @@ Explore the posterior! Drag the sliders to set the experimental setting and see 
 
 So, practically, if you have a fixed test budget (who doesn't) and you expect low prevalence, you should consider pooling. Our paper shows extensive simulation of the tradeoffs here, so check it out if you're curious.
 
-<!-- TODO(prose): the practical takeaway. Given a fixed test budget and a rough
-     prior guess at prevalence, how should you split between pooled and individual
-     tests, and what q? Pooled testing shines at low prevalence (tighter CIs per
-     kit); at high prevalence pools saturate and wash out. Imperfect tests degrade
-     everything, worst at the extremes of P. Tie back to the arXiv sims. -->
-
-
-
 
 
 <!-- =====================  WIDGET STYLES  ===================== -->

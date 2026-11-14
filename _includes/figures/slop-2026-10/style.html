@@ -1,0 +1,75 @@
+<style>
+.sl-fig {
+  --sl-surface: #fcfcfb; --sl-ink: #0b0b0b; --sl-sec: #52514e; --sl-muted: #898781;
+  --sl-grid: #ecebe3; --sl-zero: #9f9d95; --sl-band: rgba(137,135,129,0.07);
+  --sl-gpt: #2a78d6; --sl-haiku: #d9663b; --sl-none: #2f2e2b; --sl-placebo: #9a988f;
+  margin: 1.8em auto; max-width: 680px; text-align: center;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.sl-fig svg { width: 100%; height: auto; display: block; background: var(--sl-surface); border-radius: 6px; }
+.sl-fig text { font-variant-numeric: tabular-nums; fill: var(--sl-sec); }
+.sl-fig .sl-row { font-size: 12px; text-anchor: end; fill: var(--sl-ink); }
+.sl-fig .sl-tick { font-size: 10px; text-anchor: middle; fill: var(--sl-muted); }
+.sl-fig .sl-axis { font-size: 11px; text-anchor: middle; fill: var(--sl-sec); }
+.sl-fig .sl-end { font-size: 10px; fill: var(--sl-muted); }
+.sl-fig .sl-grid { stroke: var(--sl-grid); stroke-width: 1; }
+.sl-fig .sl-zero { stroke: var(--sl-zero); stroke-width: 1; }
+.sl-fig .sl-sep { stroke: var(--sl-zero); stroke-width: 0.8; stroke-dasharray: 3 3; }
+.sl-legend {
+  display: flex; flex-wrap: wrap; gap: 0.3em 1.3em; justify-content: center;
+  margin: 0.55em auto 0; font-size: 0.8rem; color: var(--sl-sec);
+}
+.sl-key { display: inline-flex; align-items: center; gap: 0.4em; white-space: nowrap; }
+.sl-key svg { width: 14px; height: 14px; background: none; display: inline-block; }
+.sl-tip {
+  position: fixed; z-index: 40; pointer-events: none; max-width: 22em;
+  padding: 0.32em 0.6em; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.8rem; line-height: 1.35; color: #fcfcfb; text-align: left;
+  background: rgba(22, 19, 15, 0.94); border-radius: 4px;
+  opacity: 0; transition: opacity 0.08s linear; white-space: pre-line;
+}
+.sl-tip[data-show] { opacity: 1; }
+</style>
+
+<script>{% raw %}
+window.Slop = (function () {
+  var NS = 'http://www.w3.org/2000/svg', tip = null;
+  function el(tag, attrs, parent) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function text(parent, x, y, cls, s, extra) {
+    var t = el('text', Object.assign({ x: x, y: y, 'class': cls }, extra || {}), parent);
+    t.textContent = s;
+    return t;
+  }
+  function tipEl() {
+    if (!tip) { tip = document.createElement('div'); tip.className = 'sl-tip'; document.body.appendChild(tip); }
+    return tip;
+  }
+  function show(s, e) {
+    var t = tipEl(), pad = 14, x = e.clientX + pad, y = e.clientY + pad;
+    t.textContent = s; t.setAttribute('data-show', '');
+    if (x + t.offsetWidth > window.innerWidth - 4) x = e.clientX - t.offsetWidth - pad;
+    if (y + t.offsetHeight > window.innerHeight - 4) y = e.clientY - t.offsetHeight - pad;
+    t.style.left = Math.max(4, x) + 'px'; t.style.top = Math.max(4, y) + 'px';
+  }
+  function hide() { if (tip) tip.removeAttribute('data-show'); }
+  function hover(node, s) {
+    node.setAttribute('aria-label', s);
+    node.addEventListener('pointerover', function (e) { show(s, e); });
+    node.addEventListener('pointermove', function (e) { show(s, e); });
+    node.addEventListener('pointerleave', hide);
+  }
+  window.addEventListener('scroll', hide, { passive: true });
+  function sign(v, n) { return (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(n == null ? 3 : n); }
+  function ticks(lo, hi, step) {
+    var out = [];
+    for (var v = Math.ceil(lo / step - 1e-9) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6);
+    return out;
+  }
+  return { el: el, text: text, hover: hover, sign: sign, ticks: ticks };
+})();
+{% endraw %}</script>

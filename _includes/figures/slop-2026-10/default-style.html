@@ -1,0 +1,58 @@
+<figure class="sl-fig" id="sl-default-style">
+<div class="sl-legend">
+  <span class="sl-key"><svg viewBox="0 0 14 14"><circle cx="7" cy="7" r="4.5" fill="var(--sl-none)"/></svg>none</span>
+  <span class="sl-key"><svg viewBox="0 0 14 14"><path d="M7 2 L12 7 L7 12 L2 7 Z" fill="var(--sl-surface)" stroke="var(--sl-placebo)" stroke-width="1.8"/></svg>placebo</span>
+</div>
+</figure>
+<script>{% raw %}
+(function () {
+  // Δ GPT − Haiku with SE; bars are 95% intervals (±1.96 SE)
+  var Z = 1.96;
+  var rows = [
+    { cat: 'Response Length', none: [0.091, 0.025, '0.0002'], placebo: [0.080, 0.026, '0.0019'] },
+    { cat: 'Word Length', none: [-0.222, 0.025, '<0.0001'], placebo: [-0.213, 0.023, '<0.0001'] },
+    { cat: 'Sentence Complexity', none: [0.112, 0.028, '<0.0001'], placebo: [0.087, 0.027, '0.0011'] },
+    { cat: 'Vocabulary Rarity', none: [0.227, 0.043, '<0.0001'], placebo: [0.199, 0.035, '<0.0001'] },
+    { cat: 'Word Variety', none: [0.071, 0.075, '0.3432'], placebo: [0.127, 0.029, '<0.0001'] },
+    { cat: 'Floridity', none: [-0.316, 0.030, '<0.0001'], placebo: [-0.352, 0.025, '<0.0001'] },
+    { cat: 'Simplicity', none: [0.023, 0.020, '0.2511'], placebo: [0.034, 0.017, '0.0458'], apart: true }
+  ];
+  var S = window.Slop, W = 680, ml = 150, mr = 24, mt = 16, rowH = 40, gapH = 18;
+  var n = rows.length, plotH = n * rowH + gapH, H = mt + plotH + 52;
+  var lo = -0.45, hi = 0.35;
+  function X(v) { return ml + (v - lo) / (hi - lo) * (W - ml - mr); }
+  function Yc(i) { return mt + i * rowH + rowH / 2 + (rows[i].apart ? gapH : 0); }
+
+  var svg = S.el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+    'aria-label': 'Difference between GPT-5 Mini and Haiku 4.5 per style category, none and placebo prompts' });
+  S.ticks(lo, hi, 0.1).forEach(function (t) {
+    S.el('line', { x1: X(t), x2: X(t), y1: mt, y2: mt + plotH, 'class': 'sl-grid' }, svg);
+    S.text(svg, X(t), mt + plotH + 15, 'sl-tick', (t > 0 ? '+' : t < 0 ? '−' : '') + Math.abs(t).toFixed(1));
+  });
+  var sepY = mt + (n - 1) * rowH + gapH / 2;
+  S.el('line', { x1: 12, x2: W - mr, y1: sepY, y2: sepY, 'class': 'sl-sep' }, svg);
+  S.el('line', { x1: X(0), x2: X(0), y1: mt, y2: mt + plotH, 'class': 'sl-zero' }, svg);
+
+  rows.forEach(function (r, i) {
+    var yc = Yc(i);
+    S.text(svg, ml - 12, yc + 4, 'sl-row', r.cat);
+    [['none', -5, 'var(--sl-none)'], ['placebo', 5, 'var(--sl-placebo)']].forEach(function (m) {
+      var d = r[m[0]], y = yc + m[1], g = S.el('g', {}, svg);
+      S.el('line', { x1: X(d[0] - Z * d[1]), x2: X(d[0] + Z * d[1]), y1: y, y2: y,
+        stroke: m[2], 'stroke-width': 1.6, 'stroke-linecap': 'round' }, g);
+      var x = X(d[0]);
+      if (m[0] === 'none') S.el('circle', { cx: x, cy: y, r: 4.5, fill: m[2] }, g);
+      else S.el('path', { d: 'M' + x + ' ' + (y - 5) + ' L' + (x + 5) + ' ' + y + ' L' + x + ' ' + (y + 5) + ' L' + (x - 5) + ' ' + y + ' Z',
+        fill: 'var(--sl-surface)', stroke: m[2], 'stroke-width': 1.8 }, g);
+      S.el('rect', { x: X(d[0] - Z * d[1]) - 6, y: y - 5, width: X(d[0] + Z * d[1]) - X(d[0] - Z * d[1]) + 12,
+        height: 10, fill: 'transparent' }, g);
+      S.hover(g, r.cat + ', ' + m[0] + '\nΔ GPT − Haiku ' + S.sign(d[0]) + ' (SE ' + d[1].toFixed(3) + ')\np = ' + d[2]);
+    });
+  });
+  var ay = mt + plotH + 32;
+  S.text(svg, X(lo) + 2, ay, 'sl-end', '← Haiku 4.5 more', { 'text-anchor': 'start' });
+  S.text(svg, X(hi) - 2, ay, 'sl-end', 'GPT-5 Mini more →', { 'text-anchor': 'end' });
+  S.text(svg, X(0), ay + 14, 'sl-axis', 'Δ GPT − Haiku');
+  var fig = document.getElementById('sl-default-style'); fig.insertBefore(svg, fig.firstChild);
+})();
+{% endraw %}</script>

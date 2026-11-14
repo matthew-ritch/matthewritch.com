@@ -223,7 +223,7 @@ Let's simplify our notation a bit by substituting $$X=V(b+1,s)$$ and $$Y=V(b,s+1
   <tr>
     <td class="pm-group"></td>
     <td class="pm-group"></td>
-    <th class="pm-group" colspan="2">Batter</th>
+    <th class="pm-group" colspan="2">Pitcher</th>
   </tr>
   <tr>
     <td class="pm-group"></td>
@@ -232,7 +232,7 @@ Let's simplify our notation a bit by substituting $$X=V(b+1,s)$$ and $$Y=V(b,s+1
     <th class="pm-act">Strike, \(1-q\)</th>
   </tr>
   <tr>
-    <th class="pm-group rot" rowspan="2"><span>Pitcher</span></th>
+    <th class="pm-group rot" rowspan="2"><span>Batter</span></th>
     <th class="pm-act">Wait, \(r\)</th>
     <td class="pm-pay">\(X\)</td>
     <td class="pm-pay">\(Y\)</td>

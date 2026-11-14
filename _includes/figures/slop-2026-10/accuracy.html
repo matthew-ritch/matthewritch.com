@@ -1,0 +1,64 @@
+<figure class="sl-fig" id="sl-accuracy">
+<div class="sl-legend">
+  <span class="sl-key"><svg viewBox="0 0 14 14"><rect x="1" y="4" width="12" height="6" rx="2" fill="var(--sl-gpt)" fill-opacity="0.55"/></svg>GPT-5 Mini</span>
+  <span class="sl-key"><svg viewBox="0 0 14 14"><rect x="1" y="4" width="12" height="6" rx="2" fill="var(--sl-haiku)" fill-opacity="0.55"/></svg>Haiku 4.5</span>
+</div>
+</figure>
+<script>{% raw %}
+(function () {
+  // IFEval prompt-level accuracy; gptCI / haikuCI are each model's 95% CI, ci is the 95% CI on GPT − Haiku
+  var groups = [
+    { name: 'Strict', rows: [
+      { cat: 'No style prompt', gpt: 0.843, haiku: 0.858, gptCI: [0.812, 0.874], haikuCI: [0.828, 0.887], ci: [-0.049, 0.020], p: '0.40' },
+      { cat: 'Placebo', gpt: 0.821, haiku: 0.823, gptCI: [0.792, 0.850], haikuCI: [0.794, 0.852], ci: [-0.031, 0.026], p: '0.86' },
+      { cat: 'Style prompts', gpt: 0.834, haiku: 0.821, gptCI: [0.809, 0.860], haikuCI: [0.795, 0.847], ci: [-0.008, 0.034], p: '0.23' }
+    ] },
+    { name: 'Loose', rows: [
+      { cat: 'No style prompt', gpt: 0.874, haiku: 0.906, gptCI: [0.846, 0.902], haikuCI: [0.881, 0.930], ci: [-0.062, -0.001], p: '0.043' },
+      { cat: 'Placebo', gpt: 0.848, haiku: 0.877, gptCI: [0.821, 0.875], haikuCI: [0.852, 0.901], ci: [-0.055, -0.002], p: '0.038' },
+      { cat: 'Style prompts', gpt: 0.857, haiku: 0.868, gptCI: [0.833, 0.881], haikuCI: [0.846, 0.891], ci: [-0.032, 0.008], p: '0.26' }
+    ] }
+  ];
+  var S = window.Slop, W = 680, ml = 150, mr = 24, mt = 8, rowH = 34, headH = 24, gapH = 18;
+  var lo = 0.78, hi = 0.94;
+  function X(v) { return ml + (v - lo) / (hi - lo) * (W - ml - mr); }
+  var y = mt, layout = [];
+  groups.forEach(function (gr, gi) {
+    if (gi) y += gapH;
+    layout.push({ head: gr.name, y: y + 16, sep: gi ? y - gapH / 2 : null });
+    y += headH;
+    gr.rows.forEach(function (r) { layout.push({ row: r, group: gr.name, y: y + rowH / 2 }); y += rowH; });
+  });
+  var plotB = y, H = plotB + 40;
+
+  var svg = S.el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
+    'aria-label': 'IFEval accuracy of GPT-5 Mini and Haiku 4.5, strict and loose scoring, with and without style prompts' });
+  S.ticks(lo, hi, 0.02).forEach(function (t) {
+    S.el('line', { x1: X(t), x2: X(t), y1: mt, y2: plotB, 'class': 'sl-grid' }, svg);
+    S.text(svg, X(t), plotB + 15, 'sl-tick', t.toFixed(2));
+  });
+
+  layout.forEach(function (L) {
+    if (L.head) {
+      if (L.sep != null) S.el('line', { x1: 12, x2: W - mr, y1: L.sep, y2: L.sep, 'class': 'sl-sep' }, svg);
+      S.text(svg, ml - 12, L.y, 'sl-row', L.head, { 'font-weight': 600 });
+      return;
+    }
+    var r = L.row, yc = L.y, g = S.el('g', {}, svg);
+    S.text(svg, ml - 12, yc + 4, 'sl-row', r.cat);
+    // GPT's band on the upper half of the row, Haiku's on the lower, so overlaps stay legible
+    [[r.gptCI, 'var(--sl-gpt)', -6], [r.haikuCI, 'var(--sl-haiku)', 0]].forEach(function (c) {
+      S.el('rect', { x: X(c[0][0]), y: yc + c[2], width: X(c[0][1]) - X(c[0][0]), height: 6,
+        rx: 2, fill: c[1], 'fill-opacity': 0.55 }, g);
+    });
+    var x0 = X(Math.min(r.gptCI[0], r.haikuCI[0])), x1 = X(Math.max(r.gptCI[1], r.haikuCI[1]));
+    S.el('rect', { x: x0, y: yc - 9, width: x1 - x0, height: 18, fill: 'transparent' }, g);
+    S.hover(g, L.group + ', ' + r.cat +
+      '\nGPT-5 Mini ' + r.gpt.toFixed(3) + ' [' + r.gptCI[0].toFixed(3) + ', ' + r.gptCI[1].toFixed(3) + ']' +
+      '\nHaiku 4.5 ' + r.haiku.toFixed(3) + ' [' + r.haikuCI[0].toFixed(3) + ', ' + r.haikuCI[1].toFixed(3) + ']' +
+      '\nGPT − Haiku ' + S.sign(r.gpt - r.haiku) + ' [' + S.sign(r.ci[0]) + ', ' + S.sign(r.ci[1]) + ']\np = ' + r.p);
+  });
+  S.text(svg, X((lo + hi) / 2), plotB + 34, 'sl-axis', 'IFEval accuracy');
+  var fig = document.getElementById('sl-accuracy'); fig.insertBefore(svg, fig.firstChild);
+})();
+{% endraw %}</script>
