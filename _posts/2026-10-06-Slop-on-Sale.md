@@ -13,6 +13,8 @@ image: /images/image_of_a_bowl_of_slop_on_sale.jpg
 * TOC
 {:toc}
 
+[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/slop)
+
 ## Summary
 
 - Haiku 4.5 writes more slop than GPT-5 Mini by default.
@@ -42,14 +44,11 @@ The "tone" or "style" of an LLM's output is almost as important as the accuracy.
 >
 > Crucially, since the integers are gracefully closed under addition, $$a + b$$ is itself an integer. And so, with remarkable economy, the sum is — without exception — even! ✨
 
-
 These are both true, but one of them is much easier to follow. For a more involved case, take a look at OpenAI's recent [Navier-Stokes result](https://cdn.openai.com/pdf/32d9f210-8b73-45e0-91bc-82a30aef8a9a/navier-stokes.pdf). Is sloppy exposition of any use? Maybe to bots, but not to the rest of us! 
 
 A few weeks ago, I ran an [analysis]({% post_url 2026-09-08-Mannered-Prose-Style-Prompts %}) of [gemma-2b-it](https://huggingface.co/google/gemma-2-2b-it)'s responses to stylistic instructions such as "write in plain English" and "write in a friendly tone". To see how these style prompts work in the real world, we need to run them on some larger models. 
 
 To test this, I paired each [IFEval](https://arxiv.org/abs/2311.07911) eval prompt with each of a set of [style prompts]({% post_url 2026-09-08-Mannered-Prose-Style-Prompts %}#prompting) and measured the effects on accuracy and a number of stylometrics which measure readability. I ran each combination of settings on both Claude Haiku 4.5 and GPT-5 Mini to compare cheap models from the two big labs.
-
-[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/slop)
 
 ## Experiment
 
@@ -72,7 +71,6 @@ I organized our stylometrics into six categories and compared the two models on 
 | MTLD | Word Variety | Word diversity robust to length | [McCarthy & Jarvis 2010](https://doi.org/10.3758/BRM.42.2.381) |
 | Adj + adv / 100 words | Floridity |  | [spaCy POS tags](https://spacy.io/usage/linguistic-features#pos-tagging) |
 | Kobak style words / 1000 | Floridity | Rate of "slop" words | [Kobak et al. 2024](https://arxiv.org/abs/2406.07016) |
-
 
 ## Does GPT-5 Mini or Haiku 4.5 write more "slop" out of the box?
 

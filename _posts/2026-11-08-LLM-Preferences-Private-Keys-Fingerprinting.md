@@ -11,9 +11,9 @@ excerpt: Models can use their shared preferences to generate shared secret keys 
 * TOC
 {:toc}
 
+[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/prefkey)
+
 _TL;DR say you were contacted by somebody who claimed to be your family member. To verify their identity, you might try asking them a question that an outsider would not know based on your shared past experience. LLMs' "past experiences" are their training + weights. On arbitrary questions like "navy helmet or marble teapot?", two copies of the same LLM will agree noticably more than two different models do. If their weights are secret, they could use this to identify one another or to agree on a secret key over a public channel._
-
-
 
 Two copies of the same LLM will agree on arbitrary questions. If the model's weights are secret, this similarity allows identical LLMs or their users to agree on a private key over a public channel with only one-way communication. Measuring agreement also allows model "fingerprinting" or self-recognition by two instances of the same model. Copies of a model could use these tools to selectively coordinate over public channels.
 
@@ -38,8 +38,6 @@ LLMs or their users can conduct this:
 ### Fingerprinting 
 
 This is much simpler. Identical models agree more than any other two models, so we can assess if two respondents are the same model with a simple test of agreement. 
-
-[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/prefkey)
 
 ## Methods
 
@@ -82,7 +80,6 @@ Here are some example questions and responses:
 | a bamboo candle or an iron bowl? | bowl 8/8 | split 4/8 | bowl 8/8 | candle 5/8 |
 | a silk spoon or an oak vest? | split 4/8 | split 4/8 | vest 7/8 | spoon 7/8 |
 | a wicker curtain or an antique medal? | medal 8/8 | medal 8/8 | medal 8/8 | medal 8/8 |
-
 
 ### Quantifying shared secret information and agreement
 

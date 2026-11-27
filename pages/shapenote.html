@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shapenote</title>
+<style>
+  :root {
+    --bg: #0d0e12;
+    --panel: #15171d;
+    --line: #22252e;
+    --line2: #343846;
+    --text: #e8e6e1;
+    --dim: #8a8d98;
+    --accent: #ffb454;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 24px 40px;
+    display: flex; flex-direction: column; gap: 16px; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  h1 { font: 600 20px/1 ui-monospace, "SF Mono", Menlo, monospace; margin: 0; letter-spacing: -.01em; }
+  h1 span { color: var(--accent); }
+  header p { margin: 0; color: var(--dim); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  #wave { display: block; width: 100%; height: min(54vh, 470px); touch-action: none; cursor: crosshair; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
+  button { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line2);
+    border-radius: 9px; padding: 8px 14px; cursor: pointer; }
+  button:hover { border-color: #4b5062; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #play { min-width: 104px; font-weight: 600; }
+  #play[aria-pressed="true"] { background: var(--accent); color: #1c1306; border-color: var(--accent); }
+  .field { display: flex; align-items: center; gap: 10px; color: var(--dim); }
+  .field output { font: 500 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); white-space: nowrap; }
+  #freqOut { min-width: 150px; }
+  #freqOut .note { color: var(--accent); margin-left: 6px; }
+  #freqOut .cents { color: var(--dim); margin-left: 4px; }
+  input[type="range"] { accent-color: var(--accent); width: 240px; max-width: 46vw; }
+  #vol { width: 110px; }
+  .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; background: transparent; padding: 8px 13px; color: var(--dim); }
+  .seg button[aria-pressed="true"] { background: var(--line2); color: var(--text); }
+  .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+  .presets button { display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px 7px 10px; }
+  .presets svg { width: 30px; height: 16px; overflow: visible; }
+  .presets svg path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 14px 16px; }
+  .piano { position: relative; height: 116px; flex: 1 1 360px; max-width: 640px;
+    user-select: none; -webkit-user-select: none; touch-action: none; }
+  .piano > div { position: absolute; top: 0; display: flex; align-items: flex-end; justify-content: center;
+    cursor: pointer; transition: background-color .06s; }
+  .piano .w { bottom: 0; background: #dedbd3; border: 1px solid var(--panel); border-radius: 0 0 6px 6px; }
+  .piano .b { height: 60%; z-index: 1; background: #262933; border: 1px solid var(--panel); border-radius: 0 0 5px 5px; }
+  .piano .w.held { background: color-mix(in srgb, var(--accent) 55%, #dedbd3); }
+  .piano .b.held { background: color-mix(in srgb, var(--accent) 55%, #262933); }
+  .piano .on { background: var(--accent); }
+  .piano span { font: 600 11px ui-monospace, "SF Mono", Menlo, monospace; padding-bottom: 7px; pointer-events: none; }
+  .piano .w span { color: #6b6e78; }
+  .piano .b span { color: #8a8d98; }
+  .piano .on span, .piano .held span { color: #1c1306; }
+  .keyside { display: flex; flex-direction: column; gap: 10px; }
+  .oct button { padding: 4px 11px; }
+  .oct output { min-width: 24px; text-align: center; }
+  .oct .sub { margin-left: 4px; }
+  #hold { font-weight: 600; }
+  #hold[aria-pressed="true"] { background: var(--accent); color: #1c1306; border-color: var(--accent); }
+  #holdOut { color: var(--accent); }
+  .spec { padding: 12px 14px 8px; }
+  .spec h2 { margin: 0 0 6px; font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  #spectrum { display: block; width: 100%; height: 86px; }
+  .hint { color: var(--dim); font-size: 13px; margin: 0; }
+  kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--line2); border-bottom-width: 2px;
+    border-radius: 5px; padding: 0 5px; color: var(--text); }
+  button, .piano { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  .piano { touch-action: none; }
+  .piano { -webkit-touch-callout: none; }
+  .touch { display: none; }
+
+  /* touch screens: bigger targets, touch-specific hints */
+  @media (pointer: coarse) {
+    .desk { display: none !important; }
+    .touch { display: revert; }
+    button { min-height: 40px; }
+  }
+
+  /* phones */
+  @media (max-width: 640px) {
+    .wrap { padding: 14px 12px 28px; gap: 12px; }
+    #wave { height: max(170px, 28vh); }
+    .controls { gap: 10px 12px; }
+    .controls .field { order: 1; flex: 1 1 100%; }
+    .controls input[type="range"] { flex: 1; width: auto; max-width: none; }
+    #freqOut { min-width: 0; }
+    .presets { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; }
+    .presets::-webkit-scrollbar { display: none; }
+    .presets button { flex: none; }
+    .keys { padding: 12px; gap: 12px; }
+    .piano { flex-basis: 100%; height: 150px; max-width: none; }
+    .keyside { flex-direction: row; flex-wrap: wrap; width: 100%; justify-content: space-between; }
+    .spec { padding: 10px 10px 6px; }
+    #spectrum { height: 64px; }
+  }
+
+  /* phones on their side: give the wave and keys the height */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .wrap { padding-top: 10px; gap: 10px; }
+    #wave { height: 50vh; }
+    .piano { height: 110px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>shape<span>note</span></h1>
+  </header>
+
+  <div class="panel"><canvas id="wave" aria-label="Waveform editor"></canvas></div>
+
+  <div class="controls">
+    <button id="play" aria-pressed="false">▶ Play</button>
+    <label class="field">Freq
+      <input id="freq" type="range" min="0" max="1000" step="1">
+      <output id="freqOut"></output>
+    </label>
+    <label class="field">Vol
+      <input id="vol" type="range" min="0" max="100" value="40">
+    </label>
+    <div class="seg" role="group" aria-label="Curve type">
+      <button id="modeSmooth" aria-pressed="true">Smooth</button>
+      <button id="modeSharp" aria-pressed="false">Sharp</button>
+    </div>
+  </div>
+
+  <div class="presets" id="presets"></div>
+
+  <div class="panel keys">
+    <div class="piano" id="piano" aria-label="Keyboard"></div>
+    <div class="keyside">
+      <div class="field oct">Octave
+        <button id="octDown" aria-label="Octave down">−</button>
+        <output id="octOut">C3</output>
+        <button id="octUp" aria-label="Octave up">+</button>
+        <span class="sub desk"><kbd>Z</kbd> <kbd>X</kbd></span>
+      </div>
+      <div class="field">
+        <button id="hold" aria-pressed="false" title="Keep the keys you're holding ringing (space)">Hold</button>
+        <output id="holdOut"></output>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel spec">
+    <h2>Harmonics</h2>
+    <canvas id="spectrum"></canvas>
+  </div>
+
+  <p class="hint desk">
+    Click the curve to add a hinge, then drag it · click a hinge to remove it ·
+    hold <kbd>shift</kbd> to snap · <kbd>A</kbd>–<kbd>'</kbd> play notes (<kbd>W</kbd> <kbd>E</kbd> … are black keys) ·
+    <kbd>space</kbd> while holding keys keeps the chord ringing, again to stop (alone it toggles the drone) ·
+    <kbd>↑</kbd><kbd>↓</kbd> step the drone and held chord by a semitone ·
+    the URL saves your shape
+  </p>
+  <p class="hint touch">
+    Tap the curve to add a hinge, then drag it · tap a hinge to remove it ·
+    hold keys and tap <b>Hold</b> to keep the chord ringing, tap again to stop ·
+    the URL saves your shape
+  </p>
+</div>
+
+<script>
+"use strict";
+const $ = (s) => document.querySelector(s);
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+/* ---------- shape: periodic piecewise curve through hinge points ---------- */
+// points: sorted by x in [0,1], y in [-1,1]. The curve wraps from the last point
+// back to the first point of the next cycle. Equal x on neighbours = vertical jump.
+function makeShape(points, smooth) {
+  const P = points;
+  const m = P.length;
+  const T = new Float64Array(m); // tangents (dy/dx) for smooth mode
+
+  const left = (i) => (i > 0 ? P[i - 1] : { x: P[m - 1].x - 1, y: P[m - 1].y });
+  const right = (i) => (i < m - 1 ? P[i + 1] : { x: P[0].x + 1, y: P[0].y });
+
+  if (smooth) {
+    for (let i = 0; i < m; i++) {
+      const L = left(i), R = right(i), p = P[i];
+      const wl = p.x - L.x, wr = R.x - p.x;
+      const dl = wl > 1e-9 ? (p.y - L.y) / wl : null; // null across a jump
+      const dr = wr > 1e-9 ? (R.y - p.y) / wr : null;
+      T[i] = dl !== null && dr !== null ? (dl + dr) / 2 : (dl ?? dr ?? 0);
+    }
+  }
+
+  function seg(A, B, mA, mB, x) {
+    const w = B.x - A.x;
+    if (w < 1e-9) return A.y;
+    const t = (x - A.x) / w;
+    if (!smooth) return A.y + (B.y - A.y) * t;
+    const t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * A.y + (t3 - 2 * t2 + t) * w * mA
+         + (-2 * t3 + 3 * t2) * B.y + (t3 - t2) * w * mB;
+  }
+
+  const wrapA = P[m - 1];
+  const wrapB = { x: P[0].x + 1, y: P[0].y };
+
+  function evalAt(x) {
+    if (x < P[0].x) return seg(wrapA, wrapB, T[m - 1], T[0], x + 1);
+    if (x >= P[m - 1].x) return seg(wrapA, wrapB, T[m - 1], T[0], x);
+    for (let i = 0; i < m - 1; i++) {
+      if (x < P[i + 1].x) return seg(P[i], P[i + 1], T[i], T[i + 1], x);
+    }
+    return P[m - 1].y;
+  }
+
+  // Sampled pieces covering x in [0,1], each tagged with where a new hinge would be inserted.
+  function pieces() {
+    const list = [];
+    const add = (x0, x1, insertAt, A, B, mA, mB, shift) => {
+      const n = Math.max(1, Math.ceil((x1 - x0) * 320));
+      const pts = [];
+      for (let j = 0; j <= n; j++) {
+        const x = x0 + (x1 - x0) * (j / n);
+        pts.push([x, seg(A, B, mA, mB, x + shift)]);
+      }
+      list.push({ insertAt, pts });
+    };
+    if (P[0].x > 0) add(0, P[0].x, 0, wrapA, wrapB, T[m - 1], T[0], 1);
+    for (let i = 0; i < m - 1; i++) {
+      if (P[i + 1].x - P[i].x < 1e-9) {
+        list.push({ insertAt: i + 1, pts: [[P[i].x, P[i].y], [P[i + 1].x, P[i + 1].y]] });
+      } else {
+        add(P[i].x, P[i + 1].x, i + 1, P[i], P[i + 1], T[i], T[i + 1], 0);
+      }
+    }
+    if (P[m - 1].x < 1) add(P[m - 1].x, 1, m, wrapA, wrapB, T[m - 1], T[0], 0);
+    return list;
+  }
+
+  // Each non-empty segment (including the wrap) as a cubic in u = x − a:
+  // y = c0 + c1·u + c2·u² + c3·u³ for u in [0, w].
+  function segments() {
+    const out = [];
+    const push = (A, B, mA, mB) => {
+      const w = B.x - A.x;
+      if (w < 1e-9) return; // vertical jump: no area, shows up as a jump in f
+      const s = (B.y - A.y) / w;
+      if (!smooth) out.push({ a: A.x, w, c0: A.y, c1: s, c2: 0, c3: 0 });
+      else out.push({ a: A.x, w, c0: A.y, c1: mA,
+                      c2: (3 * s - 2 * mA - mB) / w, c3: (mA + mB - 2 * s) / (w * w) });
+    };
+    for (let i = 0; i < m - 1; i++) push(P[i], P[i + 1], T[i], T[i + 1]);
+    push(wrapA, wrapB, T[m - 1], T[0]);
+    return out;
+  }
+
+  return { evalAt, pieces, segments };
+}
+
+/* ---------- presets ---------- */
+const fromFn = (f, n) => Array.from({ length: n }, (_, i) => ({ x: i / n, y: f(i / n) }));
+const TAU = Math.PI * 2;
+function normalized(f, n) {
+  let peak = 0;
+  for (let i = 0; i < 512; i++) peak = Math.max(peak, Math.abs(f(i / 512)));
+  return fromFn((x) => (0.95 * f(x)) / peak, n);
+}
+function randomPoints() {
+  const n = 4 + Math.floor(Math.random() * 5);
+  const xs = [0, ...Array.from({ length: n - 1 }, () => 0.04 + Math.random() * 0.92)].sort((a, b) => a - b);
+  return xs.map((x) => ({ x, y: Math.round((Math.random() * 1.8 - 0.9) * 100) / 100 }));
+}
+const PRESETS = [
+  { name: "Sine", smooth: true, points: () => fromFn((x) => Math.sin(TAU * x), 8) },
+  { name: "Triangle", smooth: false, points: () => [{ x: 0, y: 0 }, { x: 0.25, y: 1 }, { x: 0.75, y: -1 }] },
+  { name: "Square", smooth: false, points: () => [{ x: 0, y: 1 }, { x: 0.5, y: 1 }, { x: 0.5, y: -1 }, { x: 1, y: -1 }] },
+  { name: "Sawtooth", smooth: false, points: () => [{ x: 0, y: -1 }, { x: 1, y: 1 }] },
+  { name: "Pulse", smooth: false, points: () => [{ x: 0, y: 1 }, { x: 0.2, y: 1 }, { x: 0.2, y: -1 }, { x: 1, y: -1 }] },
+  { name: "Organ", smooth: true, points: () =>
+      normalized((x) => 0.6 * Math.sin(TAU * x) + 0.3 * Math.sin(2 * TAU * x) + 0.2 * Math.sin(3 * TAU * x), 12) },
+  { name: "Random", smooth: null, points: randomPoints,
+    icon: [{ x: 0, y: 0.2 }, { x: 0.2, y: 0.9 }, { x: 0.35, y: -0.3 }, { x: 0.55, y: 0.4 }, { x: 0.75, y: -0.9 }] },
+];
+
+/* ---------- state ---------- */
+let points = PRESETS[0].points();
+let smooth = true;
+let shape, pieces;
+let freq = 220;
+let shapeDirty = true;
+
+function rebuild() {
+  shape = makeShape(points, smooth);
+  pieces = shape.pieces();
+  shapeDirty = true;
+  requestDraw();
+}
+
+/* ---------- fourier: exact coefficients of the piecewise cubic ---------- */
+// c_k = ∫₀¹ f(x) e^{-iωx} dx, ω = 2πk. Integrating by parts four times over each cubic
+// segment [a,b] leaves only boundary terms (f'''' = 0):
+//   ∫ₐᵇ f e^{-iωx} dx = Σ_{j=0..3} [f⁽ʲ⁾(a) e^{-iωa} − f⁽ʲ⁾(b) e^{-iωb}] / (iω)^{j+1}
+// Summed around the cycle, that's the jumps in f, f', f'', f''' at each hinge.
+// A jump in f⁽ʲ⁾ makes harmonics fall off as 1/k^{j+1}: steps → 1/k, corners → 1/k²,
+// smooth-mode hinges (kinks in curvature) → 1/k³.
+const NH = 2048; // enough to reach 20 kHz even at a 10 Hz fundamental
+const real = new Float32Array(NH + 1), imag = new Float32Array(NH + 1);
+
+function computeSpectrum() {
+  // Every segment end becomes a (position, sign, f, f', f'', f''') record.
+  const segs = shape.segments();
+  const E = segs.length * 2;
+  const ex = new Float64Array(E), d0 = new Float64Array(E), d1 = new Float64Array(E),
+        d2 = new Float64Array(E), d3 = new Float64Array(E);
+  segs.forEach(({ a, w, c0, c1, c2, c3 }, s) => {
+    const i = 2 * s, j = i + 1;
+    ex[i] = a;     d0[i] = c0; d1[i] = c1; d2[i] = 2 * c2; d3[i] = 6 * c3;
+    ex[j] = a + w; // end values, negated (they're subtracted)
+    d0[j] = -(c0 + w * (c1 + w * (c2 + w * c3)));
+    d1[j] = -(c1 + w * (2 * c2 + 3 * c3 * w));
+    d2[j] = -(2 * c2 + 6 * c3 * w);
+    d3[j] = -6 * c3;
+  });
+
+  for (let k = 1; k <= NH; k++) {
+    const om = TAU * k;
+    // G_j = Σ d_j · e^{-iωx}
+    let g0r = 0, g0i = 0, g1r = 0, g1i = 0, g2r = 0, g2i = 0, g3r = 0, g3i = 0;
+    for (let e = 0; e < E; e++) {
+      const cr = Math.cos(om * ex[e]), ci = -Math.sin(om * ex[e]);
+      g0r += d0[e] * cr; g0i += d0[e] * ci;
+      g1r += d1[e] * cr; g1i += d1[e] * ci;
+      g2r += d2[e] * cr; g2i += d2[e] * ci;
+      g3r += d3[e] * cr; g3i += d3[e] * ci;
+    }
+    // c = G0/(iω) + G1/(iω)² + G2/(iω)³ + G3/(iω)⁴
+    const o1 = 1 / om, o2 = o1 * o1, o3 = o2 * o1, o4 = o2 * o2;
+    const cRe = g0i * o1 - g1r * o2 - g2i * o3 + g3r * o4;
+    const cIm = -g0r * o1 - g1i * o2 + g2r * o3 + g3i * o4;
+    // f = Σ a_k cos(ωx) + b_k sin(ωx), with c_k = (a_k − i b_k) / 2
+    real[k] = 2 * cRe;
+    imag[k] = -2 * cIm;
+  }
+  real[0] = imag[0] = 0; // drop DC
+}
+
+/* ---------- audio ---------- */
+// One drone voice (Play button + freq slider) plus polyphonic keyboard voices.
+let ac = null, osc = null, amp = null, wave = null, playing = false;
+const voices = new Map(); // id -> { o, a, semi, midi, latched }
+const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
+const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
+const noteName = (n) => NOTE_NAMES[((n % 12) + 12) % 12] + (Math.floor(n / 12) - 1);
+// iOS: play through the silent switch like a music app would
+if (navigator.audioSession) navigator.audioSession.type = "playback";
+const volEl = $("#vol");
+const volume = () => (volEl.value / 100) ** 2 * 0.6;
+const keyVolume = () => volume() * 0.8;
+
+function ensureAudio() {
+  if (ac) return;
+  ac = new AudioContext();
+  wave = ac.createPeriodicWave(real, imag, { disableNormalization: true });
+  amp = ac.createGain();
+  amp.gain.value = 0;
+  osc = ac.createOscillator();
+  osc.frequency.value = freq;
+  osc.setPeriodicWave(wave);
+  osc.connect(amp).connect(ac.destination);
+  osc.start();
+}
+function pushWave() {
+  if (!ac) return;
+  wave = ac.createPeriodicWave(real, imag, { disableNormalization: true });
+  osc.setPeriodicWave(wave);
+  for (const v of voices.values()) v.o.setPeriodicWave(wave);
+}
+
+function noteOn(id, semi) {
+  if (voices.has(id)) return;
+  ensureAudio();
+  ac.resume();
+  const t = ac.currentTime;
+  const midi = 12 * (octave + 1) + semi;
+  const o = ac.createOscillator();
+  o.frequency.value = mtof(midi);
+  o.setPeriodicWave(wave);
+  const a = ac.createGain();
+  a.gain.value = 0;
+  a.gain.setTargetAtTime(keyVolume(), t, 0.004);
+  o.connect(a).connect(ac.destination);
+  o.start(t);
+  voices.set(id, { o, a, semi, midi, latched: false });
+  markKey(semi);
+}
+function noteOff(id) {
+  const v = voices.get(id);
+  if (!v) return;
+  const t = ac.currentTime;
+  v.a.gain.setTargetAtTime(0, t, 0.06);
+  v.o.stop(t + 0.5);
+  voices.delete(id);
+  markKey(v.semi);
+  if (v.latched) updateHold();
+}
+// Release only the notes whose keys are physically down (held chords keep ringing).
+function releaseHeldKeys() { for (const [id, v] of [...voices]) if (!v.latched) noteOff(id); }
+
+/* ---------- hold: latch the chord you're playing ---------- */
+let latchSeq = 0;
+const anyLatched = () => [...voices.values()].some((v) => v.latched);
+function releaseLatched() { for (const [id, v] of [...voices]) if (v.latched) noteOff(id); }
+// Keys currently down become a held chord (replacing any previous one). Returns false if none were down.
+function latchHeld() {
+  const down = [...voices].filter(([, v]) => !v.latched);
+  if (!down.length) return false;
+  releaseLatched();
+  for (const [id, v] of down) {
+    voices.delete(id); // re-key it so the key's release no longer stops it
+    v.latched = true;
+    voices.set("latch" + latchSeq++, v);
+    markKey(v.semi);
+  }
+  updateHold();
+  return true;
+}
+function updateHold() {
+  const held = [...voices.values()].filter((v) => v.latched).sort((a, b) => a.midi - b.midi);
+  $("#hold").setAttribute("aria-pressed", String(held.length > 0));
+  $("#holdOut").textContent = held.map((v) => noteName(v.midi)).join(" ");
+}
+// Space: hold the keys that are down; otherwise stop whatever's ringing; otherwise start the drone.
+function spaceAction() {
+  if (latchHeld()) return;
+  if (anyLatched() || playing) { releaseLatched(); if (playing) setPlaying(false); return; }
+  setPlaying(true);
+}
+function setPlaying(on) {
+  ensureAudio();
+  ac.resume();
+  playing = on;
+  amp.gain.setTargetAtTime(on ? volume() : 0, ac.currentTime, 0.015);
+  const btn = $("#play");
+  btn.setAttribute("aria-pressed", String(on));
+  btn.textContent = on ? "■ Stop" : "▶ Play";
+}
+volEl.addEventListener("input", () => {
+  if (!ac) return;
+  if (playing) amp.gain.setTargetAtTime(volume(), ac.currentTime, 0.02);
+  for (const v of voices.values()) v.a.gain.setTargetAtTime(keyVolume(), ac.currentTime, 0.02);
+});
+
+/* ---------- keyboard (piano layout on the home row) ---------- */
+const KEYMAP = [
+  ["KeyA", "A"], ["KeyW", "W"], ["KeyS", "S"], ["KeyE", "E"], ["KeyD", "D"], ["KeyF", "F"],
+  ["KeyT", "T"], ["KeyG", "G"], ["KeyY", "Y"], ["KeyH", "H"], ["KeyU", "U"], ["KeyJ", "J"],
+  ["KeyK", "K"], ["KeyO", "O"], ["KeyL", "L"], ["KeyP", "P"], ["Semicolon", ";"], ["Quote", "'"],
+]; // index = semitones above C
+const CODE_TO_SEMI = new Map(KEYMAP.map(([code], i) => [code, i]));
+const isBlack = (s) => [1, 3, 6, 8, 10].includes(s % 12);
+let octave = 3; // "A" key plays C3
+const keyEls = [];
+
+function markKey(semi) {
+  const el = keyEls[semi];
+  if (!el) return;
+  const vs = [...voices.values()].filter((v) => v.semi === semi);
+  el.classList.toggle("on", vs.some((v) => !v.latched));
+  el.classList.toggle("held", vs.some((v) => v.latched));
+}
+function setOctave(o) {
+  octave = clamp(o, 0, 7);
+  $("#octOut").textContent = "C" + octave;
+}
+
+(function buildPiano() {
+  const piano = $("#piano");
+  const whites = KEYMAP.filter((_, s) => !isBlack(s)).length;
+  const ww = 100 / whites, bw = ww * 0.62;
+  let wi = 0;
+  KEYMAP.forEach(([, label], s) => {
+    const el = document.createElement("div");
+    el.className = isBlack(s) ? "b" : "w";
+    el.innerHTML = `<span>${label}</span>`;
+    if (isBlack(s)) { el.style.left = `${wi * ww - bw / 2}%`; el.style.width = `${bw}%`; }
+    else { el.style.left = `${wi * ww}%`; el.style.width = `${ww}%`; wi++; }
+    const id = "ptr" + s;
+    el.addEventListener("pointerdown", (e) => { e.preventDefault(); noteOn(id, s); });
+    el.addEventListener("pointerup", () => noteOff(id));
+    el.addEventListener("pointerleave", () => noteOff(id));
+    el.addEventListener("pointercancel", () => noteOff(id));
+    piano.appendChild(el);
+    keyEls[s] = el;
+  });
+})();
+$("#octDown").addEventListener("click", (e) => { setOctave(octave - 1); blurAfterClick(e); });
+$("#octUp").addEventListener("click", (e) => { setOctave(octave + 1); blurAfterClick(e); });
+$("#hold").addEventListener("click", (e) => { if (!latchHeld()) releaseLatched(); blurAfterClick(e); });
+// Key-ups get lost when focus leaves the page, so release keys that are down (held chords stay).
+window.addEventListener("blur", releaseHeldKeys);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseHeldKeys(); });
+
+/* ---------- frequency ---------- */
+const FMIN = 20, FMAX = 2000;
+const freqEl = $("#freq");
+const v2f = (v) => FMIN * Math.pow(FMAX / FMIN, v / 1000);
+const f2v = (f) => (1000 * Math.log(f / FMIN)) / Math.log(FMAX / FMIN);
+
+function setFreq(f, fromSlider = false) {
+  freq = clamp(f, FMIN, FMAX);
+  if (!fromSlider) freqEl.value = f2v(freq);
+  const midi = 69 + 12 * Math.log2(freq / 440);
+  const n = Math.round(midi);
+  const cents = Math.round((midi - n) * 100);
+  $("#freqOut").innerHTML = `${freq.toFixed(1)} Hz<span class="note">${noteName(n)}</span>` +
+    (cents ? `<span class="cents">${cents > 0 ? "+" : ""}${cents}¢</span>` : "");
+  if (osc) osc.frequency.setTargetAtTime(freq, ac.currentTime, 0.01);
+  saveHashSoon();
+}
+freqEl.addEventListener("input", () => setFreq(v2f(+freqEl.value), true));
+// Step to the next equal-tempered semitone. If the slider left us between notes,
+// the first step lands on the nearest note in that direction.
+function stepSemitone(d) {
+  const midi = 69 + 12 * Math.log2(freq / 440);
+  const r = Math.round(midi);
+  const n = Math.abs(midi - r) < 0.01 ? r + d : d > 0 ? Math.ceil(midi) : Math.floor(midi);
+  setFreq(mtof(n));
+}
+// Arrow keys: move the drone and any held chord together.
+function transpose(d) {
+  stepSemitone(d);
+  if (!ac) return;
+  const touched = new Set();
+  for (const v of voices.values()) {
+    if (!v.latched) continue;
+    touched.add(v.semi);
+    v.midi += d; v.semi += d;
+    touched.add(v.semi);
+    v.o.frequency.setTargetAtTime(mtof(v.midi), ac.currentTime, 0.01);
+  }
+  touched.forEach(markKey);
+  if (touched.size) updateHold();
+}
+
+/* ---------- wave canvas ---------- */
+const cv = $("#wave"), g = cv.getContext("2d");
+let W = 0, H = 0, dpr = 1, L = 0, R = 0, MID = 0, AMP = 0;
+const X = (x) => L + x * (R - L);
+const Y = (y) => MID - y * AMP;
+const UX = (px) => (px - L) / (R - L);
+const UY = (py) => (MID - py) / AMP;
+
+function layout() {
+  const r = cv.getBoundingClientRect();
+  dpr = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  const gutter = clamp(W * 0.07, 28, 80);
+  L = gutter; R = W - gutter;
+  MID = H / 2;
+  AMP = (H - 2 * Math.max(22, H * 0.08)) / 2;
+  requestDraw();
+}
+new ResizeObserver(layout).observe(cv);
+
+const coarse = matchMedia("(pointer: coarse)");
+let hoverPt = -1, hoverCurve = null, drag = null, touchy = coarse.matches;
+
+function tracePath(offsets) {
+  g.beginPath();
+  let first = true;
+  for (const off of offsets) {
+    for (const pc of pieces) {
+      for (const [x, y] of pc.pts) {
+        const px = X(x + off), py = Y(y);
+        if (first) { g.moveTo(px, py); first = false; } else g.lineTo(px, py);
+      }
+    }
+  }
+}
+
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, W, H);
+
+  // gutters: neighbouring cycles
+  g.fillStyle = "rgba(0,0,0,0.28)";
+  g.fillRect(0, 0, L, H); g.fillRect(R, 0, W - R, H);
+
+  // grid
+  g.lineWidth = 1;
+  for (const y of [-1, -0.5, 0.5, 1]) {
+    g.strokeStyle = Math.abs(y) === 1 ? "#2a2d38" : "#1f222a";
+    g.beginPath(); g.moveTo(0, Math.round(Y(y)) + 0.5); g.lineTo(W, Math.round(Y(y)) + 0.5); g.stroke();
+  }
+  for (const x of [0.25, 0.5, 0.75]) {
+    g.strokeStyle = "#1f222a";
+    g.beginPath(); g.moveTo(Math.round(X(x)) + 0.5, 0); g.lineTo(Math.round(X(x)) + 0.5, H); g.stroke();
+  }
+  g.strokeStyle = "#3a3e4d";
+  for (const x of [0, 1]) {
+    g.beginPath(); g.moveTo(Math.round(X(x)) + 0.5, 0); g.lineTo(Math.round(X(x)) + 0.5, H); g.stroke();
+  }
+  g.beginPath(); g.moveTo(0, Math.round(MID) + 0.5); g.lineTo(W, Math.round(MID) + 0.5); g.stroke();
+
+  g.fillStyle = "#5d6170";
+  g.font = "11px ui-monospace, Menlo, monospace";
+  g.textBaseline = "middle";
+  g.fillText("+1", X(0) + 6, Y(1) - 9);
+  g.fillText("−1", X(0) + 6, Y(-1) + 10);
+
+  // fill under the main cycle
+  g.beginPath();
+  g.moveTo(X(0), MID);
+  for (const pc of pieces) for (const [x, y] of pc.pts) g.lineTo(X(x), Y(y));
+  g.lineTo(X(1), MID);
+  g.closePath();
+  g.fillStyle = "rgba(255,180,84,0.10)";
+  g.fill();
+
+  g.lineJoin = "round"; g.lineCap = "round";
+
+  // ghost continuation in gutters
+  g.save();
+  g.beginPath(); g.rect(0, 0, L, H); g.rect(R, 0, W - R, H); g.clip();
+  tracePath([-1, 0, 1]);
+  g.strokeStyle = "rgba(255,180,84,0.35)"; g.lineWidth = 2; g.stroke();
+  g.restore();
+
+  // main cycle
+  g.save();
+  g.beginPath(); g.rect(L - 1.5, 0, R - L + 3, H); g.clip();
+  tracePath([-1, 0, 1]);
+  g.strokeStyle = "#ffb454"; g.lineWidth = 2.5; g.stroke();
+  g.restore();
+
+  // hover: where a new hinge would go
+  if (hoverCurve && !drag) {
+    const px = X(hoverCurve.x), py = Y(hoverCurve.y);
+    g.beginPath(); g.arc(px, py, 6, 0, TAU);
+    g.strokeStyle = "rgba(255,180,84,0.8)"; g.lineWidth = 1.5; g.setLineDash([2, 2]); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = "#ffb454"; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(px - 3, py); g.lineTo(px + 3, py); g.moveTo(px, py - 3); g.lineTo(px, py + 3); g.stroke();
+  }
+
+  // hinges
+  points.forEach((p, i) => {
+    const px = X(p.x), py = Y(p.y);
+    const active = i === hoverPt || (drag && drag.i === i);
+    const r = coarse.matches ? 8 : 6;
+    g.beginPath(); g.arc(px, py, active ? r + 2 : r, 0, TAU);
+    g.fillStyle = active ? "#ffb454" : "#15171d"; g.fill();
+    g.strokeStyle = active ? "#fff3e0" : "#ffb454"; g.lineWidth = 2; g.stroke();
+  });
+
+  // readout while dragging
+  if (drag && drag.moved) {
+    const p = points[drag.i];
+    const txt = `x ${p.x.toFixed(3)}  y ${p.y >= 0 ? "+" : ""}${p.y.toFixed(2)}`;
+    g.font = "12px ui-monospace, Menlo, monospace";
+    const tw = g.measureText(txt).width;
+    const lift = touchy ? 44 : 18; // keep it out from under a finger
+    let tx = X(p.x) + 14, ty = Y(p.y) - lift;
+    if (tx + tw + 12 > W) tx = Math.max(6, X(p.x) - tw - 26);
+    if (ty < 14) ty = Y(p.y) + lift + 4;
+    g.fillStyle = "rgba(13,14,18,0.9)";
+    g.fillRect(tx - 6, ty - 10, tw + 12, 20);
+    g.fillStyle = "#e8e6e1"; g.fillText(txt, tx, ty);
+  }
+}
+
+/* ---------- spectrum canvas ---------- */
+const sc = $("#spectrum"), sg = sc.getContext("2d");
+let SW = 0, SH = 0, sdpr = 1;
+new ResizeObserver(() => {
+  const r = sc.getBoundingClientRect();
+  sdpr = window.devicePixelRatio || 1;
+  SW = r.width; SH = r.height;
+  sc.width = Math.round(SW * sdpr); sc.height = Math.round(SH * sdpr);
+  drawSpectrum();
+}).observe(sc);
+
+function drawSpectrum() {
+  if (!SW) return;
+  sg.setTransform(sdpr, 0, 0, sdpr, 0, 0);
+  sg.clearRect(0, 0, SW, SH);
+  const K = 48, labelH = 14, top = 2;
+  const slot = SW / K, bw = Math.max(2, slot * 0.62);
+  sg.font = "10px ui-monospace, Menlo, monospace";
+  sg.textAlign = "center"; sg.textBaseline = "bottom";
+  for (let k = 1; k <= K; k++) {
+    const mag = Math.hypot(real[k], imag[k]);
+    const db = 20 * Math.log10(Math.max(mag, 1e-9));
+    const h = clamp((db + 54) / 57, 0, 1) * (SH - labelH - top);
+    const x = (k - 0.5) * slot;
+    sg.fillStyle = "#22252e";
+    sg.fillRect(x - bw / 2, SH - labelH - 1, bw, 1);
+    if (h > 0.5) {
+      sg.fillStyle = k === 1 ? "#ffb454" : "rgba(255,180,84,0.72)";
+      sg.fillRect(x - bw / 2, SH - labelH - h, bw, h);
+    }
+    if (k === 1 || k % 8 === 0) { sg.fillStyle = "#5d6170"; sg.fillText(String(k), x, SH); }
+  }
+}
+
+/* ---------- interaction ---------- */
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return { px: e.clientX - r.left, py: e.clientY - r.top };
+}
+function hitPoint(px, py) {
+  let best = -1, bd = (touchy ? 20 : 11) ** 2;
+  points.forEach((p, i) => {
+    const dx = X(p.x) - px, dy = Y(p.y) - py, d = dx * dx + dy * dy;
+    if (d <= bd) { bd = d; best = i; }
+  });
+  return best;
+}
+function nearestOnCurve(px, py) {
+  let best = null;
+  for (const pc of pieces) {
+    const pts = pc.pts;
+    for (let j = 0; j < pts.length - 1; j++) {
+      const ax = X(pts[j][0]), ay = Y(pts[j][1]), bx = X(pts[j + 1][0]), by = Y(pts[j + 1][1]);
+      const dx = bx - ax, dy = by - ay, len2 = dx * dx + dy * dy;
+      const t = len2 ? clamp(((px - ax) * dx + (py - ay) * dy) / len2, 0, 1) : 0;
+      const qx = ax + dx * t, qy = ay + dy * t;
+      const d = Math.hypot(px - qx, py - qy);
+      if (!best || d < best.d) {
+        best = { d, insertAt: pc.insertAt,
+          x: pts[j][0] + (pts[j + 1][0] - pts[j][0]) * t,
+          y: pts[j][1] + (pts[j + 1][1] - pts[j][1]) * t };
+      }
+    }
+  }
+  return best;
+}
+const curveReach = () => (touchy ? 24 : 14);
+
+cv.addEventListener("pointerdown", (e) => {
+  if (e.button !== 0 || drag) return; // one finger edits at a time
+  touchy = e.pointerType !== "mouse";
+  const { px, py } = pos(e);
+  let i = hitPoint(px, py);
+  let isNew = false;
+  if (i < 0) {
+    const ux = UX(px);
+    if (ux < 0 || ux > 1) return;
+    const c = nearestOnCurve(px, py);
+    let np, at;
+    if (c && c.d < curveReach()) {
+      np = { x: c.x, y: clamp(c.y, -1, 1) }; at = c.insertAt;
+    } else {
+      np = { x: clamp(ux, 0, 1), y: clamp(UY(py), -1, 1) };
+      at = points.findIndex((p) => p.x > np.x);
+      if (at < 0) at = points.length;
+    }
+    points.splice(at, 0, np);
+    i = at; isNew = true;
+    rebuild();
+  }
+  const p = points[i];
+  drag = { i, isNew, moved: false, sx: px, sy: py, ox: X(p.x) - px, oy: Y(p.y) - py, id: e.pointerId };
+  hoverPt = i; hoverCurve = null;
+  cv.setPointerCapture(e.pointerId);
+  cv.style.cursor = "grabbing";
+  e.preventDefault();
+  requestDraw();
+});
+
+cv.addEventListener("pointermove", (e) => {
+  const { px, py } = pos(e);
+  if (drag) {
+    if (e.pointerId !== drag.id) return;
+    if (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    let x = UX(px + drag.ox), y = UY(py + drag.oy);
+    if (e.shiftKey) { x = Math.round(x * 32) / 32; y = Math.round(y * 8) / 8; }
+    const i = drag.i;
+    const lo = i > 0 ? points[i - 1].x : 0;
+    const hi = i < points.length - 1 ? points[i + 1].x : 1;
+    points[i] = { x: clamp(x, lo, hi), y: clamp(y, -1, 1) };
+    rebuild();
+    return;
+  }
+  if (e.pointerType === "mouse") touchy = false;
+  hoverPt = hitPoint(px, py);
+  hoverCurve = null;
+  if (hoverPt < 0 && UX(px) >= 0 && UX(px) <= 1) {
+    const c = nearestOnCurve(px, py);
+    if (c && c.d < curveReach()) hoverCurve = c;
+  }
+  cv.style.cursor = hoverPt >= 0 ? "pointer" : "crosshair";
+  requestDraw();
+});
+
+function endDrag(e, cancelled) {
+  if (!drag || e.pointerId !== drag.id) return;
+  if (!cancelled && !drag.moved && !drag.isNew && points.length > 2) {
+    points.splice(drag.i, 1);
+    hoverPt = -1;
+    rebuild();
+  }
+  drag = null;
+  cv.style.cursor = hoverPt >= 0 ? "pointer" : "crosshair";
+  requestDraw();
+}
+cv.addEventListener("pointerup", (e) => endDrag(e, false));
+cv.addEventListener("pointercancel", (e) => endDrag(e, true));
+cv.addEventListener("pointerleave", () => {
+  if (!drag) { hoverPt = -1; hoverCurve = null; requestDraw(); }
+});
+
+/* ---------- controls ---------- */
+function setSmooth(on) {
+  smooth = on;
+  $("#modeSmooth").setAttribute("aria-pressed", String(on));
+  $("#modeSharp").setAttribute("aria-pressed", String(!on));
+  rebuild();
+}
+const blurAfterClick = (e) => { if (e.detail > 0) e.currentTarget.blur(); };
+$("#modeSmooth").addEventListener("click", (e) => { setSmooth(true); blurAfterClick(e); });
+$("#modeSharp").addEventListener("click", (e) => { setSmooth(false); blurAfterClick(e); });
+$("#play").addEventListener("click", (e) => { setPlaying(!playing); blurAfterClick(e); });
+
+function iconPath(pts, sm) {
+  const s = makeShape(pts, sm);
+  let d = "";
+  s.pieces().forEach((pc) => pc.pts.forEach(([x, y], j) => {
+    d += `${d ? "L" : "M"}${(x * 30).toFixed(2)} ${(8 - y * 7).toFixed(2)}`;
+  }));
+  return d;
+}
+const presetBox = $("#presets");
+for (const pr of PRESETS) {
+  const b = document.createElement("button");
+  b.innerHTML = `<svg viewBox="0 0 30 16" aria-hidden="true"><path d="${iconPath(pr.icon || pr.points(), pr.smooth ?? true)}"/></svg>${pr.name}`;
+  b.addEventListener("click", (e) => {
+    points = pr.points();
+    if (pr.smooth !== null) setSmooth(pr.smooth); else rebuild();
+    blurAfterClick(e);
+  });
+  presetBox.appendChild(b);
+}
+
+window.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (CODE_TO_SEMI.has(e.code)) {
+    e.preventDefault();
+    if (!e.repeat) noteOn(e.code, CODE_TO_SEMI.get(e.code));
+    return;
+  }
+  // Arrows step by semitones, including when the freq slider has focus (instead of its tiny native steps).
+  const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+  const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
+  if (step && (e.target === freqEl || (vertical && !(e.target instanceof HTMLInputElement)))) {
+    e.preventDefault();
+    transpose(step);
+    return;
+  }
+  if (e.target instanceof HTMLInputElement) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) spaceAction(); }
+  else if (e.code === "KeyZ") setOctave(octave - 1);
+  else if (e.code === "KeyX") setOctave(octave + 1);
+});
+window.addEventListener("keyup", (e) => noteOff(e.code));
+
+/* ---------- URL hash persistence ---------- */
+const fmt = (v) => String(+v.toFixed(4));
+let hashTimer = 0;
+function saveHashSoon() {
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => {
+    const p = points.map((q) => `${fmt(q.x)},${fmt(q.y)}`).join(";");
+    history.replaceState(null, "", `#m=${smooth ? "s" : "l"}&f=${freq.toFixed(2)}&p=${p}`);
+  }, 250);
+}
+function loadHash() {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const f = parseFloat(q.get("f"));
+  if (Number.isFinite(f)) freq = clamp(f, FMIN, FMAX);
+  const raw = q.get("p");
+  if (!raw) return;
+  const pts = raw.split(";").map((s) => s.split(",").map(Number))
+    .filter((a) => a.length === 2 && a.every(Number.isFinite))
+    .map(([x, y]) => ({ x: clamp(x, 0, 1), y: clamp(y, -1, 1) }));
+  if (pts.length < 2) return;
+  pts.sort((a, b) => a.x - b.x); // stable: keeps jump order
+  points = pts;
+  smooth = q.get("m") !== "l";
+}
+
+/* ---------- frame loop ---------- */
+let raf = 0;
+function requestDraw() { if (!raf) raf = requestAnimationFrame(frame); }
+function frame() {
+  raf = 0;
+  if (shapeDirty) {
+    shapeDirty = false;
+    computeSpectrum();
+    pushWave();
+    drawSpectrum();
+    saveHashSoon();
+  }
+  if (W) draw();
+}
+
+loadHash();
+setSmooth(smooth);
+setFreq(freq);
+</script>
+</body>
+</html>

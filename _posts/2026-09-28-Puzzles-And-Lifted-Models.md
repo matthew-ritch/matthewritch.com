@@ -11,13 +11,13 @@ image: /images/ladder.png
 * TOC
 {:toc}
 
+[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/puzzle-ladder)
+
 ## Intro
 
 I am interested in "lifting" cheaper models to higher tasks with the right guidance. I have written some puzzle solution blog posts recently. I wondered how much of my solution I would need to show a cheaper model in order for it to solve the puzzle.
 
 I set up a simple testing environment using the [Inspect](https://inspect.aisi.org.uk/) eval harness and a Jupyter-style python env. I made sure the models didn't have the answer memorized from their training data and then tested the models on the base puzzle and incrementally more of my solution write-ups. I recorded each model and setting's pass/fail rate, token use, API cost, and turns to completion.
-
-[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/puzzle-ladder)
 
 ## Takeaways
 
@@ -150,13 +150,11 @@ Median Python calls in solved attempts (budget of 50):
 | Robot Baseball | Haiku 4.5 + thinking | 16 | 15 | 25 | 13 | 11 |
 | Robot Baseball | Sonnet 5 + thinking | 5 | 4 | 6 | not run | not run |
 
-
 ## Other tidbits from the solution runs
 
 - Haiku hallucinated `scipy.optimize.golden_section_search` 11 times
 - Sonnet solved Robot Baseball in a median of 5 Python calls vs Haiku's 13–25
 - Haiku frequently repeated the same mistakes between runs, including misunderstanding the original puzzle prompt
-
 
 Can my puzzle write-ups "lift" cheap LLMs?
 

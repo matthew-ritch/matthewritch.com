@@ -11,6 +11,8 @@ image: /images/pentacle.png
 * TOC
 {:toc}
 
+[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/mannered)
+
 The [Key of Solomon](https://en.wikipedia.org/wiki/Key_of_Solomon) details incantations, prayers, and invocations that when said exactly right allow an adept to harness supernatural powers, including non-human intelligences. Messing up an incantation even slightly can result in disaster.
 
 While using LLMs, I constantly add little modifiers to my main prompts to shift the model's outputs to our preferred style. "Please be concise", "avoid em dashes and semicolons", "restrict inline comments to 8 words or less" and so on. These "style prompts" work pretty well, but I have found them unpredictable. Also, sometimes two "style prompts" that seem to mean the same thing to a human reader will change a model's outputs in different ways. 
@@ -26,8 +28,6 @@ Anthropic recently posted [some docs](https://platform.claude.com/docs/en/build-
 4) Do these style prompts have the effects we intend?
 
 To work effectively with LLMs, we need to understand how our inputs and context shift model outputs. Engineers can build single-purpose eval sets for heavily reused tasks, but at least in my world almost all prompts are too specific, urgent, or context-dependent to stop and build an eval set. Shipping models with more thorough quantitative documentation of how prompt modifiers and added context affect generated outputs could make them better "daily drivers" in these typical use cases.
-
-[Code for this post](https://github.com/matthew-ritch/llm-experiments/tree/main/mannered)
 
 ## Takeaways
 
@@ -79,7 +79,6 @@ I organized the base prompts into 6 task categories based on the InstructGPT tas
 |Rewrite |	45|
 |Brainstorming |	31|
 |Summarization |	15 |
-
 
 ### Inspecting the model's internal state
 
