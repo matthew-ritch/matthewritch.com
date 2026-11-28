@@ -1,8 +1,11 @@
+---
+permalink: /fun/shapenote/
+---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>shapenote</title>
 <style>
   :root {
@@ -68,6 +71,18 @@
   #hold { font-weight: 600; }
   #hold[aria-pressed="true"] { background: var(--accent); color: #1c1306; border-color: var(--accent); }
   #holdOut { color: var(--accent); }
+  #loop { font-weight: 600; min-width: 64px; }
+  #loop[data-state="armed"] { color: #ff6b6b; border-color: #ff6b6b; animation: blink 1s steps(2, start) infinite; }
+  #loop[data-state="rec"], #loop[data-state="dub"] { background-color: #e5484d; border-color: #e5484d; color: #fff; }
+  #loop[data-state="play"] { color: var(--accent); border-color: var(--accent); }
+  #loop[data-state="play"], #loop[data-state="dub"] { /* fill sweeps across once per loop */
+    background-image: linear-gradient(90deg, rgb(255 255 255 / .2) calc(var(--p, 0) * 100%), transparent 0); }
+  @keyframes blink { 50% { opacity: .45; } }
+  #loopUndo { display: inline-flex; align-items: center; justify-content: center; }
+  #loopUndo[hidden] { display: none; }
+  .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .piano .w.loop { box-shadow: inset 0 -7px 0 var(--accent); }
+  .piano .b.loop { box-shadow: inset 0 -6px 0 var(--accent); }
   .spec { padding: 12px 14px 8px; }
   .spec h2 { margin: 0 0 6px; font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
     color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
@@ -75,15 +90,21 @@
   .hint { color: var(--dim); font-size: 13px; margin: 0; }
   kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--line2); border-bottom-width: 2px;
     border-radius: 5px; padding: 0 5px; color: var(--text); }
-  button, .piano { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  /* app-like touch: no double-tap zoom, no text selection / long-press loupe or callout */
+  html { touch-action: manipulation; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  button, .piano { -webkit-tap-highlight-color: transparent; }
   .piano { touch-action: none; }
-  .piano { -webkit-touch-callout: none; }
+  /* touch screens can only start audio on a finger lift, so the first tap goes here, not to a key */
+  .piano > .unlock { display: none; position: absolute; inset: 0; z-index: 2; align-items: center; justify-content: center;
+    background: rgb(13 14 18 / .72); border-radius: 6px; color: var(--accent);
+    font: 600 14px ui-monospace, "SF Mono", Menlo, monospace; }
   .touch { display: none; }
 
   /* touch screens: bigger targets, touch-specific hints */
   @media (pointer: coarse) {
     .desk { display: none !important; }
     .touch { display: revert; }
+    .piano > .unlock { display: flex; }
     button { min-height: 40px; }
   }
 
@@ -105,11 +126,40 @@
     #spectrum { height: 64px; }
   }
 
-  /* phones on their side: give the wave and keys the height */
+  /* phones on their side: everything on one screen, no scrolling.
+     wave over keys on the left; controls, presets, octave and hold down the right */
   @media (max-height: 500px) and (orientation: landscape) {
-    .wrap { padding-top: 10px; gap: 10px; }
-    #wave { height: 50vh; }
-    .piano { height: 110px; }
+    html, body { height: 100%; overflow: hidden; }
+    .wrap { max-width: none; height: 100dvh; padding: 8px; gap: 8px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 250px;
+      grid-template-rows: auto auto auto minmax(96px, 1fr); /* keys take whatever height is left */
+      grid-template-areas: "wave ctl" "wave pre" "wave side" "piano piano"; }
+    .wrap > * { min-width: 0; min-height: 0; }
+    header, .spec, .hint { display: none !important; }
+    .wavebox { grid-area: wave; position: relative; }
+    #wave { position: absolute; inset: 0; width: 100%; height: 100%; } /* sized by the grid, not its pixels */
+    .controls { grid-area: ctl; display: grid; grid-template-columns: 1fr auto; grid-auto-flow: dense; gap: 6px 8px; }
+    #play { min-width: 0; }
+    .controls .field { grid-column: 1 / -1; gap: 8px; }
+    .controls input[type="range"] { flex: 1; width: auto; min-width: 0; max-width: none; }
+    #freqOut { min-width: 0; }
+    .presets { grid-area: pre; align-self: start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .presets::-webkit-scrollbar { display: none; }
+    .presets button { flex: none; }
+    .keys { display: contents; }
+    .piano { grid-area: piano; height: auto; max-width: none; }
+    .wrap { grid-template-columns: minmax(0, 1fr) 320px; }
+    .oct button { padding: 4px 9px; }
+    #loop { min-width: 54px; padding: 8px 10px; }
+    #loopUndo, #loopClear { padding: 8px 11px; }
+    #holdOut { display: none; }
+    .loopf { gap: 6px; }
+    .keyside { grid-area: side; flex-direction: row; align-items: center; gap: 8px; }
+    .oct { gap: 6px; }
+    .oct .lbl { display: none; }
+    .keyside .field:has(#hold) { flex: 1; min-width: 0; gap: 6px; }
+    #hold { flex: 1; }
+    #holdOut { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
   }
 </style>
 </head>
@@ -119,7 +169,7 @@
     <h1>shape<span>note</span></h1>
   </header>
 
-  <div class="panel"><canvas id="wave" aria-label="Waveform editor"></canvas></div>
+  <div class="panel wavebox"><canvas id="wave" aria-label="Waveform editor"></canvas></div>
 
   <div class="controls">
     <button id="play" aria-pressed="false">▶ Play</button>
@@ -139,9 +189,9 @@
   <div class="presets" id="presets"></div>
 
   <div class="panel keys">
-    <div class="piano" id="piano" aria-label="Keyboard"></div>
+    <div class="piano" id="piano" aria-label="Keyboard"><div class="unlock" id="unlock">Tap to start sound</div></div>
     <div class="keyside">
-      <div class="field oct">Octave
+      <div class="field oct"><span class="lbl">Octave</span>
         <button id="octDown" aria-label="Octave down">−</button>
         <output id="octOut">C3</output>
         <button id="octUp" aria-label="Octave up">+</button>
@@ -150,6 +200,11 @@
       <div class="field">
         <button id="hold" aria-pressed="false" title="Keep the keys you're holding ringing (space)">Hold</button>
         <output id="holdOut"></output>
+      </div>
+      <div class="field loopf">
+        <button id="loop" data-state="idle" title="Record a loop: starts on your first note (enter)">Loop</button>
+        <button id="loopUndo" aria-label="Undo last layer" title="Undo the last layer (⌘/ctrl-Z)" hidden><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 3 2.5 6l3 3M2.5 6h7a4 4 0 0 1 0 8h-3"/></svg></button>
+        <button id="loopClear" aria-label="Clear loop" title="Clear the loop (backspace)" hidden>✕</button>
       </div>
     </div>
   </div>
@@ -164,11 +219,14 @@
     hold <kbd>shift</kbd> to snap · <kbd>A</kbd>–<kbd>'</kbd> play notes (<kbd>W</kbd> <kbd>E</kbd> … are black keys) ·
     <kbd>space</kbd> while holding keys keeps the chord ringing, again to stop (alone it toggles the drone) ·
     <kbd>↑</kbd><kbd>↓</kbd> step the drone and held chord by a semitone ·
+    <kbd>enter</kbd> arms a loop that starts on your first note, <kbd>enter</kbd> again closes it and it repeats,
+    again to layer more on top (each layer keeps the shape it was played with, including shape changes made while a note is held) · <kbd>⌘</kbd><kbd>Z</kbd> undoes the last layer · <kbd>⌫</kbd> clears it ·
     the URL saves your shape
   </p>
   <p class="hint touch">
     Tap the curve to add a hinge, then drag it · tap a hinge to remove it ·
     hold keys and tap <b>Hold</b> to keep the chord ringing, tap again to stop ·
+    tap <b>Loop</b> and play: it records from your first note, tap again to close the loop, again to layer more (change the shape first for a new sound, or change it while holding a note and the loop records the change), ↶ undoes the last layer, ✕ clears ·
     the URL saves your shape
   </p>
 </div>
@@ -311,8 +369,10 @@ function rebuild() {
 // Summed around the cycle, that's the jumps in f, f', f'', f''' at each hinge.
 // A jump in f⁽ʲ⁾ makes harmonics fall off as 1/k^{j+1}: steps → 1/k, corners → 1/k²,
 // smooth-mode hinges (kinks in curvature) → 1/k³.
+// 2048 is also the browser ceiling: Chrome/Safari drop partials ≥ 2048 at 44.1/48 kHz.
 const NH = 2048; // enough to reach 20 kHz even at a 10 Hz fundamental
 const real = new Float32Array(NH + 1), imag = new Float32Array(NH + 1);
+const power = new Float64Array(NH + 1); // per-harmonic power, (a² + b²) / 2
 
 function computeSpectrum() {
   // Every segment end becomes a (position, sign, f, f', f'', f''') record.
@@ -350,11 +410,37 @@ function computeSpectrum() {
     imag[k] = -2 * cIm;
   }
   real[0] = imag[0] = 0; // drop DC
+  for (let k = 1; k <= NH; k++) power[k] = (real[k] * real[k] + imag[k] * imag[k]) / 2;
 }
+// Loudness normalization. Equal RMS isn't equal loudness: ears (and phone speakers) favour
+// 1–5 kHz, so buzzy shapes sound louder. Each voice gets a gain that makes the shape's
+// (A-weighted) power, at that voice's actual pitch, match a plain sine at the same pitch.
+// Changing the shape then changes the timbre, not the loudness.
+// Pure A-weighting discounts deep bass by ~30 dB, which over-corrects on headphones, so the
+// bass discount bottoms out at −12 dB: roughly an ear listening through small speakers.
+function aRaw2(f) { // A-weighting, squared (unnormalized; only ratios are used)
+  const f2 = f * f;
+  const r = (148693636 * f2 * f2) / ((f2 + 424.36) * Math.sqrt((f2 + 11599.29) * (f2 + 544496.41)) * (f2 + 148693636));
+  return r * r;
+}
+const AW_FLOOR = aRaw2(1000) * 10 ** (-12 / 10);
+const aw2 = (f) => Math.max(aRaw2(f), AW_FLOOR);
+function normGain(f0, pw = power) {
+  let p = 0;
+  const K = Math.min(NH - 1, Math.floor(20000 / f0));
+  for (let k = 1; k <= K; k++) p += pw[k] * aw2(k * f0);
+  return p > 1e-12 ? Math.min(Math.sqrt((0.5 * aw2(f0)) / p), 4) : 1;
+}
+// The current shape as a playable tone. Loop notes keep the tone they were recorded with,
+// so you can change the shape and play over a loop in a different sound.
+let tone = null;
+function newTone() { wave = makeWave(); tone = { wave, power: power.slice() }; }
+function makeWave() { return ac.createPeriodicWave(real, imag, { disableNormalization: true }); }
+const setNorm = (node, f) => node.gain.setTargetAtTime(normGain(f), ac.currentTime, 0.01);
 
 /* ---------- audio ---------- */
 // One drone voice (Play button + freq slider) plus polyphonic keyboard voices.
-let ac = null, osc = null, amp = null, wave = null, playing = false;
+let ac = null, bus = null, osc = null, droneNorm = null, amp = null, wave = null, playing = false;
 const voices = new Map(); // id -> { o, a, semi, midi, latched }
 const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -365,23 +451,46 @@ const volEl = $("#vol");
 const volume = () => (volEl.value / 100) ** 2 * 0.6;
 const keyVolume = () => volume() * 0.8;
 
+// Last stage: transparent at normal levels, rounds off anything the limiter lets past
+// instead of hard-clipping it into fuzz. tanh over ±3 (pre-scaled into the shaper's ±1 domain).
+function softClip(ctx) {
+  const pre = ctx.createGain(), sh = ctx.createWaveShaper(), n = 4097, c = new Float32Array(n);
+  pre.gain.value = 1 / 3;
+  for (let i = 0; i < n; i++) c[i] = Math.tanh(3 * (2 * i / (n - 1) - 1));
+  sh.curve = c; sh.oversample = "4x";
+  pre.connect(sh);
+  return [pre, sh];
+}
 function ensureAudio() {
   if (ac) return;
   ac = new AudioContext();
-  wave = ac.createPeriodicWave(real, imag, { disableNormalization: true });
+  // Master bus: headroom, then a limiter so chords don't clip into fuzz.
+  bus = ac.createGain();
+  bus.gain.value = 0.8;
+  const lim = ac.createDynamicsCompressor();
+  lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 20;
+  lim.attack.value = 0.002; lim.release.value = 0.12;
+  const [clipIn, clipOut] = softClip(ac);
+  bus.connect(lim).connect(clipIn);
+  clipOut.connect(ac.destination);
+  newTone();
   amp = ac.createGain();
   amp.gain.value = 0;
   osc = ac.createOscillator();
   osc.frequency.value = freq;
   osc.setPeriodicWave(wave);
-  osc.connect(amp).connect(ac.destination);
+  droneNorm = ac.createGain();
+  droneNorm.gain.value = normGain(freq);
+  osc.connect(droneNorm).connect(amp).connect(bus);
   osc.start();
 }
 function pushWave() {
   if (!ac) return;
-  wave = ac.createPeriodicWave(real, imag, { disableNormalization: true });
+  newTone();
+  loopToneChange(ac.currentTime);
   osc.setPeriodicWave(wave);
-  for (const v of voices.values()) v.o.setPeriodicWave(wave);
+  setNorm(droneNorm, freq);
+  for (const v of voices.values()) { v.o.setPeriodicWave(wave); setNorm(v.n, mtof(v.midi)); }
 }
 
 function noteOn(id, semi) {
@@ -396,10 +505,14 @@ function noteOn(id, semi) {
   const a = ac.createGain();
   a.gain.value = 0;
   a.gain.setTargetAtTime(keyVolume(), t, 0.004);
-  o.connect(a).connect(ac.destination);
+  const n = ac.createGain();
+  n.gain.value = normGain(mtof(midi));
+  o.connect(n).connect(a).connect(bus);
   o.start(t);
-  voices.set(id, { o, a, semi, midi, latched: false });
+  const v = { o, n, a, semi, midi, latched: false };
+  voices.set(id, v);
   markKey(semi);
+  loopNoteOn(v, t);
 }
 function noteOff(id) {
   const v = voices.get(id);
@@ -408,6 +521,7 @@ function noteOff(id) {
   v.a.gain.setTargetAtTime(0, t, 0.06);
   v.o.stop(t + 0.5);
   voices.delete(id);
+  loopNoteOff(v, t);
   markKey(v.semi);
   if (v.latched) updateHold();
 }
@@ -458,6 +572,162 @@ volEl.addEventListener("input", () => {
   for (const v of voices.values()) v.a.gain.setTargetAtTime(keyVolume(), ac.currentTime, 0.02);
 });
 
+/* ---------- looper: record what you play on the keys; it repeats, and you can layer more ---------- */
+// idle → armed (recording starts on your first note) → rec → play ⇄ dub. ✕ clears.
+// Notes are kept as { midi, at, dur } in loop time and scheduled ahead on the audio clock.
+const loop = { state: "idle", notes: [], base: 0, L: 0, sched: 0, timer: 0, gen: 0, layer: 0,
+  open: new Map(), playing: new Set(), lit: new Map() };
+const loopPos = (t) => (((t - loop.base) % loop.L) + loop.L) % loop.L;
+const recording = () => loop.state === "rec" || loop.state === "dub";
+
+function loopNoteOn(v, t) {
+  if (loop.state === "armed") { loop.state = "rec"; loop.base = t; renderLoop(); }
+  if (!recording()) return;
+  const n = { midi: v.midi, tone, tones: [], t0: t, layer: loop.layer, at: loop.state === "rec" ? t - loop.base : loopPos(t), dur: null };
+  loop.notes.push(n);
+  loop.open.set(v, n);
+}
+// Shape edits while a recorded note is held become part of that note: replayed at the same
+// moment in the note on every pass. (Notes started later just pick up the new tone.)
+function loopToneChange(t) {
+  if (!recording()) return;
+  for (const n of loop.open.values()) n.tones.push({ dt: t - n.t0, tone });
+}
+function loopNoteOff(v, t) {
+  const n = loop.open.get(v);
+  if (!n) return;
+  loop.open.delete(v);
+  closeNote(n, t);
+}
+function closeNote(n, t) {
+  const d = loop.state === "rec" ? t - loop.base - n.at : (loopPos(t) - n.at + loop.L) % loop.L;
+  n.dur = Math.max(0.03, loop.L ? Math.min(d, loop.L) : d);
+}
+function closeOpenNotes(t) {
+  for (const n of loop.open.values()) closeNote(n, t);
+  loop.open.clear(); // notes still held live keep sounding; their loop copy ends here
+}
+
+function loopTap() {
+  ensureAudio();
+  ac.resume();
+  const t = ac.currentTime;
+  if (loop.state === "idle") loop.state = "armed";
+  else if (loop.state === "armed") loop.state = "idle";
+  else if (loop.state === "rec") {
+    closeOpenNotes(t);
+    loop.L = Math.max(0.25, t - loop.base);
+    for (const n of loop.notes) n.dur = Math.min(n.dur, loop.L);
+    loop.state = "play";
+    loop.sched = loop.base + loop.L; // the second pass starts right now
+    loop.timer = setInterval(loopTick, 40);
+    loopTick();
+    requestAnimationFrame(loopAnim);
+  } else if (loop.state === "play") { loop.state = "dub"; loop.layer++; } // each dub is its own layer
+  else { closeOpenNotes(t); loop.state = "play"; loop.layer = lastLayer(); }
+  renderLoop();
+}
+// Fade out a scheduled loop note now, whether it's sounding or still waiting to start.
+function silence(lv) {
+  const t = ac.currentTime, g = lv.a.gain;
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t);
+  g.setTargetAtTime(0, t, 0.02);
+  try { lv.o.stop(t + 0.2); } catch {}
+  lv.dead = true;
+  lv.unlight();
+  loop.playing.delete(lv);
+}
+function loopClear() {
+  if (loop.state === "idle") return;
+  clearInterval(loop.timer);
+  if (ac) for (const lv of [...loop.playing]) silence(lv);
+  for (const el of loop.lit.keys()) el.classList.remove("loop");
+  Object.assign(loop, { state: "idle", notes: [], L: 0, timer: 0, gen: loop.gen + 1, layer: 0 });
+  loop.open.clear(); loop.playing.clear(); loop.lit.clear();
+  renderLoop();
+}
+
+// Undo the newest dub layer (or, mid-dub, throw away the one being recorded). The first pass stays.
+const lastLayer = () => loop.notes.reduce((m, n) => Math.max(m, n.layer), 0);
+function loopUndo() {
+  if (loop.state === "dub") { closeOpenNotes(ac.currentTime); loop.state = "play"; }
+  const top = lastLayer();
+  if (top > 0) {
+    loop.notes = loop.notes.filter((n) => n.layer !== top);
+    for (const lv of [...loop.playing]) if (lv.layer === top) silence(lv);
+  }
+  loop.layer = lastLayer();
+  renderLoop();
+}
+
+// Schedule every loop note that starts in [sched, now + lookahead). Each start time is computed
+// the same way every tick, so a note lands in exactly one window.
+function loopTick() {
+  const until = ac.currentTime + 0.25, from = loop.sched, L = loop.L;
+  for (const n of loop.notes) {
+    if (n.dur == null) continue; // still being held while layering: it's playing live
+    for (let c = Math.floor((from - loop.base - n.at) / L); ; c++) {
+      const s = loop.base + c * L + n.at;
+      if (s >= until) break;
+      if (s >= from) playLoopNote(n, s);
+    }
+  }
+  loop.sched = until;
+}
+function playLoopNote(n, s) {
+  const e = s + n.dur;
+  const o = ac.createOscillator();
+  o.frequency.value = mtof(n.midi);
+  o.setPeriodicWave(n.tone.wave);
+  const a = ac.createGain();
+  a.gain.value = 0;
+  a.gain.setTargetAtTime(keyVolume(), s, 0.004);
+  a.gain.setTargetAtTime(0, e, 0.06);
+  const f = mtof(n.midi), nm = ac.createGain();
+  nm.gain.value = normGain(f, n.tone.power);
+  o.connect(nm).connect(a).connect(bus);
+  o.start(s);
+  o.stop(e + 0.5);
+  // light the key (if it's on the current octave) while the loop plays it
+  const el = keyEls[n.midi - 12 * (octave + 1)], gen = loop.gen, now = ac.currentTime;
+  const bump = (d) => { const c = (loop.lit.get(el) || 0) + d; loop.lit.set(el, c); el.classList.toggle("loop", c > 0); };
+  const lv = { o, a, layer: n.layer, dead: false, lit: false,
+    unlight() { if (lv.lit && loop.gen === gen) { lv.lit = false; bump(-1); } } };
+  loop.playing.add(lv);
+  o.onended = () => loop.playing.delete(lv);
+  for (const { dt, tone: tn } of n.tones) {
+    if (dt >= n.dur) break;
+    setTimeout(() => {
+      if (lv.dead) return;
+      o.setPeriodicWave(tn.wave);
+      nm.gain.setTargetAtTime(normGain(f, tn.power), ac.currentTime, 0.01);
+    }, (s + dt - now) * 1000);
+  }
+  if (!el) return;
+  setTimeout(() => { if (!lv.dead && loop.gen === gen) { lv.lit = true; bump(1); } }, (s - now) * 1000);
+  setTimeout(lv.unlight, (e - now) * 1000);
+}
+function loopAnim() {
+  if (loop.state !== "play" && loop.state !== "dub") return;
+  $("#loop").style.setProperty("--p", (loopPos(ac.currentTime) / loop.L).toFixed(4));
+  requestAnimationFrame(loopAnim);
+}
+function renderLoop() {
+  const b = $("#loop"), st = loop.state;
+  b.dataset.state = st;
+  b.textContent = { idle: "Loop", armed: "Rec…", rec: "Rec", play: "Loop", dub: "Dub" }[st];
+  b.title = {
+    idle: "Record a loop: starts on your first note (enter)",
+    armed: "Waiting for your first note… tap to cancel",
+    rec: "Recording: tap to close the loop",
+    play: "Looping: tap to layer more on top",
+    dub: "Layering: tap to stop adding",
+  }[st];
+  $("#loopClear").hidden = st === "idle" || st === "armed";
+  $("#loopUndo").hidden = !(st === "dub" || (st === "play" && lastLayer() > 0));
+  if (st === "idle") b.style.removeProperty("--p");
+}
+
 /* ---------- keyboard (piano layout on the home row) ---------- */
 const KEYMAP = [
   ["KeyA", "A"], ["KeyW", "W"], ["KeyS", "S"], ["KeyE", "E"], ["KeyD", "D"], ["KeyF", "F"],
@@ -492,21 +762,92 @@ function setOctave(o) {
     el.innerHTML = `<span>${label}</span>`;
     if (isBlack(s)) { el.style.left = `${wi * ww - bw / 2}%`; el.style.width = `${bw}%`; }
     else { el.style.left = `${wi * ww}%`; el.style.width = `${ww}%`; wi++; }
-    const id = "ptr" + s;
-    el.addEventListener("pointerdown", (e) => { e.preventDefault(); noteOn(id, s); });
-    el.addEventListener("pointerup", () => noteOff(id));
-    el.addEventListener("pointerleave", () => noteOff(id));
-    el.addEventListener("pointercancel", () => noteOff(id));
     piano.appendChild(el);
     keyEls[s] = el;
   });
 })();
-$("#octDown").addEventListener("click", (e) => { setOctave(octave - 1); blurAfterClick(e); });
-$("#octUp").addEventListener("click", (e) => { setOctave(octave + 1); blurAfterClick(e); });
-$("#hold").addEventListener("click", (e) => { if (!latchHeld()) releaseLatched(); blurAfterClick(e); });
+
+// Each finger (or the pressed mouse) plays the key under it; sliding moves its note to the next key.
+const fingers = new Map(); // pointerId -> { semi, id }
+function fingerTo(e) {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  const s = keyEls.indexOf(document.elementFromPoint(e.clientX, e.clientY));
+  if (s === f.semi) return;
+  if (f.semi >= 0) noteOff(f.id);
+  f.semi = s;
+  f.id = `ptr${e.pointerId}:${s}`;
+  if (s >= 0) noteOn(f.id, s);
+}
+function liftFinger(e) {
+  const f = fingers.get(e.pointerId);
+  if (!f) return;
+  fingers.delete(e.pointerId);
+  if (f.semi >= 0) noteOff(f.id);
+}
+{
+  const piano = $("#piano");
+  piano.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    piano.setPointerCapture(e.pointerId); // keep getting moves as the finger slides across keys
+    fingers.set(e.pointerId, { semi: -1, id: null });
+    fingerTo(e);
+  });
+  piano.addEventListener("pointermove", fingerTo);
+  piano.addEventListener("pointerup", liftFinger);
+  piano.addEventListener("pointercancel", liftFinger);
+  piano.addEventListener("lostpointercapture", liftFinger);
+  piano.addEventListener("contextmenu", (e) => e.preventDefault());
+}
+// Act on press, not click: iOS drops clicks while another finger is down (e.g. holding keys).
+function onPress(el, fn) {
+  el.dataset.press = "";
+  el.addEventListener("pointerdown", (e) => { if (e.button > 0) return; e.preventDefault(); fn(); });
+  el.addEventListener("click", (e) => { if (e.detail === 0) fn(); }); // keyboard activation
+}
+onPress($("#octDown"), () => setOctave(octave - 1));
+onPress($("#octUp"), () => setOctave(octave + 1));
+onPress($("#hold"), () => { if (!latchHeld()) releaseLatched(); });
+onPress($("#loop"), loopTap);
+onPress($("#loopClear"), loopClear);
+onPress($("#loopUndo"), loopUndo);
 // Key-ups get lost when focus leaves the page, so release keys that are down (held chords stay).
-window.addEventListener("blur", releaseHeldKeys);
-document.addEventListener("visibilitychange", () => { if (document.hidden) releaseHeldKeys(); });
+const releaseAll = () => { fingers.clear(); releaseHeldKeys(); };
+window.addEventListener("blur", releaseAll);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+// iOS Safari ignores user-scalable=no and user-select for gestures, so cancel the touches themselves:
+// on the keys, canvas and press-buttons (no loupe, callout or zoom; pointer events still fire),
+// and any multi-finger touch anywhere (no pinch zoom).
+const ownsTouch = (t) => t.closest && t.closest("#piano, #wave, [data-press]");
+document.addEventListener("touchstart", (e) => {
+  if (e.touches.length > 1 || ownsTouch(e.target)) e.preventDefault();
+}, { passive: false });
+document.addEventListener("touchmove", (e) => {
+  if (e.touches.length > 1 || ownsTouch(e.target)) e.preventDefault();
+}, { passive: false });
+for (const ev of ["gesturestart", "gesturechange"]) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+// No double-tap zoom on plain page areas (controls keep their normal taps).
+let lastTouchEnd = 0;
+document.addEventListener("touchend", (e) => {
+  const now = e.timeStamp;
+  if (now - lastTouchEnd < 350 && !e.target.closest("button, input, select, a")) e.preventDefault();
+  lastTouchEnd = now;
+}, { passive: false });
+
+// iOS only lets audio start on a finger lift (not pointerdown), so unlock on the first one of those.
+function unlockAudio() {
+  ensureAudio();
+  if (ac.state !== "running") ac.resume().then(() => $("#unlock")?.remove());
+  else $("#unlock")?.remove();
+  const b = ac.createBufferSource(); // a silent blip, which older iOS also needs
+  b.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+  b.connect(ac.destination);
+  b.start();
+  if (ac.state === "running") for (const ev of UNLOCK_EVENTS) document.removeEventListener(ev, unlockAudio, true);
+}
+const UNLOCK_EVENTS = ["touchend", "pointerup", "click", "keydown"];
+for (const ev of UNLOCK_EVENTS) document.addEventListener(ev, unlockAudio, true);
 
 /* ---------- frequency ---------- */
 const FMIN = 20, FMAX = 2000;
@@ -522,7 +863,7 @@ function setFreq(f, fromSlider = false) {
   const cents = Math.round((midi - n) * 100);
   $("#freqOut").innerHTML = `${freq.toFixed(1)} Hz<span class="note">${noteName(n)}</span>` +
     (cents ? `<span class="cents">${cents > 0 ? "+" : ""}${cents}¢</span>` : "");
-  if (osc) osc.frequency.setTargetAtTime(freq, ac.currentTime, 0.01);
+  if (osc) { osc.frequency.setTargetAtTime(freq, ac.currentTime, 0.01); setNorm(droneNorm, freq); }
   saveHashSoon();
 }
 freqEl.addEventListener("input", () => setFreq(v2f(+freqEl.value), true));
@@ -545,6 +886,7 @@ function transpose(d) {
     v.midi += d; v.semi += d;
     touched.add(v.semi);
     v.o.frequency.setTargetAtTime(mtof(v.midi), ac.currentTime, 0.01);
+    setNorm(v.n, mtof(v.midi));
   }
   touched.forEach(markKey);
   if (touched.size) updateHold();
@@ -852,6 +1194,9 @@ for (const pr of PRESETS) {
 }
 
 window.addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.code === "KeyZ" && loop.state !== "idle") {
+    e.preventDefault(); loopUndo(); return;
+  }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (CODE_TO_SEMI.has(e.code)) {
     e.preventDefault();
@@ -868,6 +1213,8 @@ window.addEventListener("keydown", (e) => {
   }
   if (e.target instanceof HTMLInputElement) return;
   if (e.code === "Space") { e.preventDefault(); if (!e.repeat) spaceAction(); }
+  else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) loopTap(); }
+  else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); loopClear(); }
   else if (e.code === "KeyZ") setOctave(octave - 1);
   else if (e.code === "KeyX") setOctave(octave + 1);
 });
