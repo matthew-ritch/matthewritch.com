@@ -23,10 +23,12 @@ permalink: /fun/shapenote/
     font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
   .wrap { max-width: 1060px; margin: 0 auto; padding: 28px 24px 40px;
     display: flex; flex-direction: column; gap: 16px; }
-  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
   h1 { font: 600 20px/1 ui-monospace, "SF Mono", Menlo, monospace; margin: 0; letter-spacing: -.01em; }
   h1 span { color: var(--accent); }
-  header p { margin: 0; color: var(--dim); }
+  #share { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+    font-size: 13px; color: var(--dim); }
+  #share[data-copied] { border-color: var(--accent); color: var(--accent); }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
   #wave { display: block; width: 100%; height: min(54vh, 470px); touch-action: none; cursor: crosshair; }
   .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; }
@@ -38,7 +40,7 @@ permalink: /fun/shapenote/
   #play[aria-pressed="true"] { background: var(--accent); color: #1c1306; border-color: var(--accent); }
   .field { display: flex; align-items: center; gap: 10px; color: var(--dim); }
   .field output { font: 500 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--text); white-space: nowrap; }
-  #freqOut { min-width: 150px; }
+  #freqOut { min-width: 150px; cursor: pointer; }
   #freqOut .note { color: var(--accent); margin-left: 6px; }
   #freqOut .cents { color: var(--dim); margin-left: 4px; }
   input[type="range"] { accent-color: var(--accent); width: 240px; max-width: 46vw; }
@@ -101,7 +103,6 @@ permalink: /fun/shapenote/
   .spec h2 { margin: 0 0 6px; font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
     color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
   #spectrum { display: block; width: 100%; height: 86px; }
-  .hint { color: var(--dim); font-size: 13px; margin: 0; }
   kbd { font: 12px ui-monospace, Menlo, monospace; border: 1px solid var(--line2); border-bottom-width: 2px;
     border-radius: 5px; padding: 0 5px; color: var(--text); }
   /* app-like touch: no double-tap zoom, no text selection / long-press loupe or callout */
@@ -120,15 +121,20 @@ permalink: /fun/shapenote/
     .touch { display: revert; }
     .piano > .unlock { display: flex; }
     button { min-height: 40px; }
+    .envsliders { gap: 12px 22px; }
+    .envsliders .field { min-height: 36px; }
   }
 
   /* phones */
   @media (max-width: 640px) {
     .wrap { padding: 14px 12px 28px; gap: 12px; }
     #wave { height: max(170px, 28vh); }
-    .controls { gap: 10px 12px; }
-    .controls .field { order: 1; flex: 1 1 100%; }
-    .controls input[type="range"] { flex: 1; width: auto; max-width: none; }
+    .controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+    #play { min-width: 0; padding: 8px 11px; }
+    .freqf { grid-column: 2 / -1; gap: 8px; min-width: 0; }
+    .freqf .lbl { display: none; }
+    .volf { grid-column: 1 / 3; gap: 8px; min-width: 0; }
+    .controls input[type="range"], #vol { flex: 1; width: auto; min-width: 0; max-width: none; }
     #freqOut { min-width: 0; }
     .presets { flex-wrap: nowrap; overflow-x: auto; margin: 0 -12px; padding: 0 12px 4px; scrollbar-width: none; }
     .presets::-webkit-scrollbar { display: none; }
@@ -142,40 +148,102 @@ permalink: /fun/shapenote/
     #spectrum { height: 64px; }
   }
 
-  /* phones on their side: everything on one screen, no scrolling.
-     wave over keys on the left; controls, presets, octave and hold down the right */
+  .stage { display: contents; }
+
+  /* phones on their side: instrument fits the first screen; envelope & harmonics scroll below */
   @media (max-height: 500px) and (orientation: landscape) {
-    html, body { height: 100%; overflow: hidden; }
-    .wrap { max-width: none; height: 100dvh; padding: 8px; gap: 8px;
-      display: grid; grid-template-columns: minmax(0, 1fr) 250px;
+    .wrap { max-width: none; padding: 0 8px 20px; gap: 8px; }
+    header { padding: 6px 0 0; gap: 8px; }
+    header h1 { font-size: 16px; }
+    .viewtabs button { padding: 4px 10px; min-height: 30px; font-size: 13px; }
+    #share { padding: 4px 8px; min-height: 30px; }
+    #share span { display: none; }
+    .stage { min-height: calc(100svh - 68px); padding: 0; gap: 8px;
+      display: grid; grid-template-columns: minmax(0, 1fr) min(320px, 50vw);
       grid-template-rows: auto auto auto minmax(96px, 1fr); /* keys take whatever height is left */
       grid-template-areas: "wave ctl" "wave pre" "wave side" "piano piano"; }
-    .wrap > * { min-width: 0; min-height: 0; }
-    header, .spec, .env, .hint { display: none !important; }
+    .stage > * { min-width: 0; min-height: 0; }
     .wavebox { grid-area: wave; position: relative; }
     #wave { position: absolute; inset: 0; width: 100%; height: 100%; } /* sized by the grid, not its pixels */
-    .controls { grid-area: ctl; display: grid; grid-template-columns: 1fr auto; grid-auto-flow: dense; gap: 6px 8px; }
-    #play { min-width: 0; }
-    .controls .field { grid-column: 1 / -1; gap: 8px; }
-    .controls input[type="range"] { flex: 1; width: auto; min-width: 0; max-width: none; }
+    .controls { grid-area: ctl; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px 8px; align-items: center; }
+    #play { min-width: 0; padding: 8px 10px; }
+    .freqf { grid-column: 2 / -1; gap: 6px; min-width: 0; }
+    .freqf .lbl { display: none; }
+    .volf { grid-column: 1 / 3; gap: 6px; min-width: 0; }
+    .controls input[type="range"], #vol { flex: 1; width: auto; min-width: 0; max-width: none; }
     #freqOut { min-width: 0; }
-    .presets { grid-area: pre; align-self: start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .presets { grid-area: pre; align-self: start; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 0; scrollbar-width: none; touch-action: pan-x pan-y; }
     .presets::-webkit-scrollbar { display: none; }
     .presets button { flex: none; }
+    .env h2 { cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 4px 0; }
+    .env h2::after { content: "↕"; font-size: 13px; color: var(--dim); }
     .keys { display: contents; }
     .piano { grid-area: piano; height: auto; max-width: none; }
-    .wrap { grid-template-columns: minmax(0, 1fr) 320px; }
     .oct button { padding: 4px 9px; }
     #loop { min-width: 54px; padding: 8px 10px; }
     #loopUndo, #loopClear { padding: 8px 11px; }
     #holdOut { display: none; }
     .loopf { gap: 6px; }
-    .keyside { grid-area: side; flex-direction: row; align-items: center; gap: 8px; }
+    .keyside { grid-area: side; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; }
     .oct { gap: 6px; }
     .oct .lbl { display: none; }
     .keyside .field:has(#hold) { flex: 1; min-width: 0; gap: 6px; }
     #hold { flex: 1; }
-    #holdOut { max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  /* ---------- sequencer view ---------- */
+  .viewtabs button { padding: 5px 12px; font-size: 13px; }
+  .viewtabs button[aria-selected="true"] { background: var(--line2); color: var(--text); }
+  body.seq-mode .stage, body.seq-mode .env, body.seq-mode .spec { display: none !important; }
+  #seqView[hidden] { display: none; }
+  #seqView { display: flex; flex-direction: column; gap: 12px; }
+  .seqbar { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  #seqPlay { min-width: 96px; font-weight: 600; }
+  #seqPlay[aria-pressed="true"] { background: var(--accent); color: #1c1306; border-color: var(--accent); }
+  #seqBpm { width: 120px; }
+  #seqBpmOut { min-width: 56px; }
+  .seqbar select { font: inherit; color: var(--text); background: var(--panel); border: 1px solid var(--line2);
+    border-radius: 9px; padding: 7px 10px; cursor: pointer; }
+  .seqbar .oct { display: inline-flex; align-items: center; gap: 6px; }
+  .seqbar .oct output { min-width: 24px; text-align: center; }
+  .seqpanel { padding: 12px; }
+  .seq-head { display: flex; align-items: center; justify-content: space-between; margin: 0 0 8px; gap: 8px; }
+  .seq-head h2 { margin: 0; font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  #seqLock { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px 4px 8px;
+    font-size: 12px; color: var(--dim); min-height: 30px; }
+  #seqLock svg { width: 28px; height: 14px; overflow: visible; }
+  #seqLock svg path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  #seqLock[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .seq-grid { display: grid; grid-template-columns: 42px repeat(16, minmax(0, 1fr)); gap: 3px;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .seq-lbl { display: flex; align-items: center; justify-content: flex-end; padding-right: 6px;
+    font: 600 11px ui-monospace, "SF Mono", Menlo, monospace; color: var(--dim); cursor: pointer; }
+  .seq-lbl:hover { color: var(--text); }
+  .seq-lbl.drum { color: #d88b76; }
+  .seq-cell { height: 26px; border-radius: 4px; background: #1c1f27; border: 1px solid #252934;
+    cursor: pointer; transition: background-color .06s, border-color .06s; }
+  .seq-cell.beat { background: #212530; }
+  .seq-cell.on { background: var(--accent); border-color: #ffd08a; }
+  .seq-cell.drum.on { background: #e87a5d; border-color: #ffa58c; }
+  .seq-cell.now { box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .55); }
+  .seq-cell.on.now { filter: brightness(1.22); }
+  .seq-sep { grid-column: 1 / -1; height: 8px; border-bottom: 1px solid var(--line); margin-bottom: 5px; }
+  .seq-steps { display: contents; }
+  .seq-num { font: 10px ui-monospace, "SF Mono", Menlo, monospace; color: #5d6170; text-align: center; padding-bottom: 2px; }
+  .seq-num.now { color: var(--accent); font-weight: 700; }
+  @media (max-width: 640px) {
+    .seqpanel { padding: 8px 6px; }
+    .seq-grid { grid-template-columns: 32px repeat(16, minmax(0, 1fr)); gap: 2px; }
+    .seq-lbl { font-size: 10px; padding-right: 4px; }
+    .seq-cell { height: 28px; border-radius: 3px; }
+    #seqBpm { width: 96px; }
+    .seqbar { gap: 8px 10px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    .seqpanel { padding: 8px; }
+    .seq-cell { height: 22px; }
+    .seqbar button, .seqbar select { min-height: 34px; padding: 5px 10px; }
   }
 </style>
 </head>
@@ -183,17 +251,23 @@ permalink: /fun/shapenote/
 <div class="wrap">
   <header>
     <h1>shape<span>note</span></h1>
+    <div class="seg viewtabs" role="tablist" aria-label="View">
+      <button id="tabSynth" role="tab" aria-selected="true">Synth</button>
+      <button id="tabSeq" role="tab" aria-selected="false">Sequencer</button>
+    </div>
+    <button id="share" title="Copy link to this sound" aria-label="Copy link"><svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2L7.3 4.5M9.5 6.5a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l1.2-1.2"/></svg><span>Share</span></button>
   </header>
 
+  <div class="stage">
   <div class="panel wavebox"><canvas id="wave" aria-label="Waveform editor"></canvas></div>
 
   <div class="controls">
-    <button id="play" aria-pressed="false">▶ Play</button>
-    <label class="field">Freq
+    <button id="play" aria-pressed="false">▶ Drone</button>
+    <label class="field freqf"><span class="lbl">Freq</span>
       <input id="freq" type="range" min="0" max="1000" step="1">
-      <output id="freqOut"></output>
+      <output id="freqOut" title="Tap to snap to nearest note"></output>
     </label>
-    <label class="field">Vol
+    <label class="field volf">Vol
       <input id="vol" type="range" min="0" max="100" value="40">
     </label>
     <div class="seg" role="group" aria-label="Curve type">
@@ -224,6 +298,7 @@ permalink: /fun/shapenote/
       </div>
     </div>
   </div>
+  </div>
 
   <div class="panel env">
     <h2>Envelope</h2>
@@ -242,24 +317,39 @@ permalink: /fun/shapenote/
     <canvas id="spectrum"></canvas>
   </div>
 
-  <p class="hint desk">
-    Click the curve to add a hinge, then drag it · click a hinge to remove it ·
-    hold <kbd>shift</kbd> to snap · <kbd>A</kbd>–<kbd>'</kbd> play notes (<kbd>W</kbd> <kbd>E</kbd> … are black keys) ·
-    <kbd>space</kbd> while holding keys keeps the chord ringing, again to stop (alone it toggles the drone) ·
-    <kbd>↑</kbd><kbd>↓</kbd> step the drone and held chord by a semitone ·
-    <kbd>enter</kbd> arms a loop that starts on your first note, <kbd>enter</kbd> again closes it and it repeats,
-    again to layer more on top (each layer keeps the shape it was played with, including shape changes made while a note is held) · <kbd>⌘</kbd><kbd>Z</kbd> undoes the last layer · <kbd>⌫</kbd> clears it ·
-    <b>Silly</b> makes the shape wobble, and every note gets a new one ·
-    the <b>envelope</b> shapes each note over time: attack, decay, sustain level, release ·
-    the URL saves your shape
-  </p>
-  <p class="hint touch">
-    Tap the curve to add a hinge, then drag it · tap a hinge to remove it ·
-    hold keys and tap <b>Hold</b> to keep the chord ringing, tap again to stop ·
-    tap <b>Loop</b> and play: it records from your first note, tap again to close the loop, again to layer more (change the shape first for a new sound, or change it while holding a note and the loop records the change), ↶ undoes the last layer, ✕ clears ·
-    <b>Silly</b> makes the shape wobble, and every note gets a new one ·
-    the URL saves your shape
-  </p>
+  <section id="seqView" hidden aria-label="Step sequencer">
+    <div class="seqbar">
+      <button id="seqPlay" aria-pressed="false">▶ Play</button>
+      <label class="field">BPM
+        <input id="seqBpm" type="range" min="60" max="180" value="115" step="1">
+        <output id="seqBpmOut">115</output>
+      </label>
+      <select id="seqScale" aria-label="Scale">
+        <option value="pent">Pentatonic</option>
+        <option value="minor">Minor</option>
+        <option value="major">Major</option>
+        <option value="chrom">Chromatic</option>
+      </select>
+      <div class="field oct">
+        <button id="seqOctDown" aria-label="Sequencer octave down">−</button>
+        <output id="seqOctOut">C3</output>
+        <button id="seqOctUp" aria-label="Sequencer octave up">+</button>
+      </div>
+      <button id="seqRand" title="Generate a random pattern">Random</button>
+      <button id="seqClear" title="Clear all steps">Clear</button>
+    </div>
+
+    <div class="panel seqpanel">
+      <div class="seq-head">
+        <h2>Synth &amp; Drums</h2>
+        <button id="seqLock" aria-pressed="false" title="Lock the sequencer to the current waveform &amp; envelope so you can play a different sound on the Synth tab">
+          <svg id="seqWaveIco" viewBox="0 0 30 16" aria-hidden="true"><path/></svg>
+          <span>Lock sound</span>
+        </button>
+      </div>
+      <div class="seq-grid" id="seqGrid"></div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -396,6 +486,9 @@ function sillyBase(now) {
   const k = clamp((now - silly.m0) / SILLY_GLIDE, 0, 1), e = k * k * (3 - 2 * k);
   return silly.base.map((p, i) => ({ x: silly.from[i].x + (p.x - silly.from[i].x) * e, y: silly.from[i].y + (p.y - silly.from[i].y) * e }));
 }
+function setActivePreset(active = null) {
+  for (const pr of PRESETS) pr.btn?.setAttribute("aria-pressed", String(pr === active));
+}
 function startSilly() {
   const now = performance.now();
   if (silly) { // new silly shape with the same number of hinges, so it can glide there
@@ -408,12 +501,12 @@ function startSilly() {
   silly = { from: base, base, m0: now, ph: base.map(() => Math.random() * TAU), sp: base.map(() => 2 + Math.random() * 4), t0: now };
   if (!smooth) setSmooth(true);
   requestAnimationFrame(sillyTick);
-  for (const pr of PRESETS) pr.btn?.setAttribute("aria-pressed", String(!!pr.silly));
+  setActivePreset(PRESETS.find((pr) => pr.silly));
 }
 function stopSilly() {
   if (!silly) return;
   silly = null;
-  for (const pr of PRESETS) pr.btn?.setAttribute("aria-pressed", "false");
+  setActivePreset(null);
 }
 function sillyTick(now) {
   if (!silly) return;
@@ -465,12 +558,16 @@ function computeSpectrum() {
     d3[j] = -6 * c3;
   });
 
+  const sr = new Float64Array(E), si = new Float64Array(E), pr = new Float64Array(E), pi = new Float64Array(E);
+  for (let e = 0; e < E; e++) { sr[e] = Math.cos(TAU * ex[e]); si[e] = -Math.sin(TAU * ex[e]); pr[e] = 1; }
+
   for (let k = 1; k <= NH; k++) {
     const om = TAU * k;
-    // G_j = Σ d_j · e^{-iωx}
+    // G_j = Σ d_j · e^{-iωx}, advancing e^{-i·2πk·x} by one step per harmonic
     let g0r = 0, g0i = 0, g1r = 0, g1i = 0, g2r = 0, g2i = 0, g3r = 0, g3i = 0;
     for (let e = 0; e < E; e++) {
-      const cr = Math.cos(om * ex[e]), ci = -Math.sin(om * ex[e]);
+      const cr = pr[e] * sr[e] - pi[e] * si[e], ci = pr[e] * si[e] + pi[e] * sr[e];
+      pr[e] = cr; pi[e] = ci;
       g0r += d0[e] * cr; g0i += d0[e] * ci;
       g1r += d1[e] * cr; g1i += d1[e] * ci;
       g2r += d2[e] * cr; g2i += d2[e] * ci;
@@ -488,11 +585,10 @@ function computeSpectrum() {
   for (let k = 1; k <= NH; k++) power[k] = (real[k] * real[k] + imag[k] * imag[k]) / 2;
 }
 // Loudness normalization. Equal RMS isn't equal loudness: ears (and phone speakers) favour
-// 1–5 kHz, so buzzy shapes sound louder. Each voice gets a gain that makes the shape's
-// (A-weighted) power, at that voice's actual pitch, match a plain sine at the same pitch.
-// Changing the shape then changes the timbre, not the loudness.
-// Pure A-weighting discounts deep bass by ~30 dB, which over-corrects on headphones, so the
-// bass discount bottoms out at −12 dB: roughly an ear listening through small speakers.
+// 1–5 kHz, and broadband energy spread across many critical (Bark) bands sounds much louder
+// than the same RMS in 1–3 bands. We bucket A-weighted harmonic power into Bark bands and sum
+// sub-linearly (E^0.55), matching each voice to a plain sine at the same pitch.
+// Bass discount bottoms out at −12 dB so deep notes don't over-correct on headphones.
 function aRaw2(f) { // A-weighting, squared (unnormalized; only ratios are used)
   const f2 = f * f;
   const r = (148693636 * f2 * f2) / ((f2 + 424.36) * Math.sqrt((f2 + 11599.29) * (f2 + 544496.41)) * (f2 + 148693636));
@@ -500,11 +596,22 @@ function aRaw2(f) { // A-weighting, squared (unnormalized; only ratios are used)
 }
 const AW_FLOOR = aRaw2(1000) * 10 ** (-12 / 10);
 const aw2 = (f) => Math.max(aRaw2(f), AW_FLOOR);
+const barkBands = new Float64Array(26);
+const BARK_ALPHA = 0.55;
 function normGain(f0, pw = power) {
-  let p = 0;
+  barkBands.fill(0);
   const K = Math.min(NH - 1, Math.floor(20000 / f0));
-  for (let k = 1; k <= K; k++) p += pw[k] * aw2(k * f0);
-  return p > 1e-12 ? Math.min(Math.sqrt((0.5 * aw2(f0)) / p), 4) : 1;
+  for (let k = 1; k <= K; k++) {
+    const pk = pw[k];
+    if (pk <= 0) continue;
+    const f = k * f0;
+    const b = clamp(Math.floor((26.81 * f) / (1960 + f) - 0.53), 0, 25);
+    barkBands[b] += pk * aw2(f);
+  }
+  let L = 0;
+  for (let b = 0; b < 26; b++) if (barkBands[b] > 0) L += barkBands[b] ** BARK_ALPHA;
+  const ref = (0.5 * aw2(f0)) ** BARK_ALPHA;
+  return L > 1e-12 ? Math.min((ref / L) ** (1 / (2 * BARK_ALPHA)), 4) : 1;
 }
 // The current shape as a playable tone. Loop notes keep the tone they were recorded with,
 // so you can change the shape and play over a loop in a different sound.
@@ -515,7 +622,7 @@ const setNorm = (node, f) => node.gain.setTargetAtTime(normGain(f), ac.currentTi
 
 /* ---------- audio ---------- */
 // One drone voice (Play button + freq slider) plus polyphonic keyboard voices.
-let ac = null, bus = null, keyBus = null, osc = null, droneNorm = null, amp = null, wave = null, playing = false;
+let ac = null, bus = null, keyBus = null, drumBus = null, noiseBuf = null, osc = null, droneNorm = null, amp = null, wave = null, playing = false;
 const voices = new Map(); // id -> { o, a, semi, midi, latched }
 const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -549,6 +656,11 @@ function ensureAudio() {
   keyBus = ac.createGain(); // all keyboard + loop notes: volume lives here, envelopes per note
   keyBus.gain.value = keyVolume();
   keyBus.connect(bus);
+  drumBus = ac.createGain();
+  drumBus.gain.value = volume() * 1.1;
+  drumBus.connect(bus);
+  noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+  for (let d = noiseBuf.getChannelData(0), i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   clipOut.connect(ac.destination);
   newTone();
   amp = ac.createGain();
@@ -642,7 +754,7 @@ function setPlaying(on) {
   amp.gain.setTargetAtTime(on ? volume() : 0, ac.currentTime, 0.015);
   const btn = $("#play");
   btn.setAttribute("aria-pressed", String(on));
-  btn.textContent = on ? "■ Stop" : "▶ Play";
+  btn.textContent = on ? "■ Stop" : "▶ Drone";
 }
 // Up to 4 held keys play at full volume; beyond that the key bus eases down (−3 dB at 8),
 // so big chords stay clean without a look-ahead limiter.
@@ -654,6 +766,7 @@ function polyGain() {
 volEl.addEventListener("input", () => {
   if (!ac) return;
   if (playing) amp.gain.setTargetAtTime(volume(), ac.currentTime, 0.02);
+  if (drumBus) drumBus.gain.setTargetAtTime(volume() * 1.1, ac.currentTime, 0.02);
   polyGain();
 });
 
@@ -751,7 +864,7 @@ function loopUndo() {
 // Schedule every loop note that starts in [sched, now + lookahead). Each start time is computed
 // the same way every tick, so a note lands in exactly one window.
 function loopTick() {
-  const until = ac.currentTime + 0.25, from = loop.sched, L = loop.L;
+  const now = ac.currentTime, until = now + 0.25, from = Math.max(loop.sched, now - 0.05), L = loop.L;
   for (const n of loop.notes) {
     if (n.dur == null) continue; // still being held while layering: it's playing live
     for (let c = Math.floor((from - loop.base - n.at) / L); ; c++) {
@@ -913,7 +1026,7 @@ function setOctave(o) {
   KEYMAP.forEach(([, label], s) => {
     const el = document.createElement("div");
     el.className = isBlack(s) ? "b" : "w";
-    el.innerHTML = `<span>${label}</span>`;
+    el.innerHTML = `<span class="desk">${label}</span>` + (isBlack(s) ? "" : `<span class="touch">${NOTE_NAMES[s % 12]}</span>`);
     if (isBlack(s)) { el.style.left = `${wi * ww - bw / 2}%`; el.style.width = `${bw}%`; }
     else { el.style.left = `${wi * ww}%`; el.style.width = `${ww}%`; wi++; }
     piano.appendChild(el);
@@ -973,7 +1086,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) relea
 // iOS Safari ignores user-scalable=no and user-select for gestures, so cancel the touches themselves:
 // on the keys, canvas and press-buttons (no loupe, callout or zoom; pointer events still fire),
 // and any multi-finger touch anywhere (no pinch zoom).
-const ownsTouch = (t) => t.closest && t.closest("#piano, #wave, [data-press]");
+const ownsTouch = (t) => t.closest && t.closest("#piano, #wave, #seqGrid, [data-press]");
 document.addEventListener("touchstart", (e) => {
   if (e.touches.length > 1 || ownsTouch(e.target)) e.preventDefault();
 }, { passive: false });
@@ -1002,6 +1115,8 @@ function unlockAudio() {
 }
 const UNLOCK_EVENTS = ["touchend", "pointerup", "click", "keydown"];
 for (const ev of UNLOCK_EVENTS) document.addEventListener(ev, unlockAudio, true);
+// iOS can suspend audio after backgrounding the tab; revive it on the next finger lift.
+document.addEventListener("touchend", () => { if (ac && ac.state !== "running") ac.resume(); }, { passive: true });
 
 /* ---------- frequency ---------- */
 const FMIN = 20, FMAX = 2000;
@@ -1021,6 +1136,10 @@ function setFreq(f, fromSlider = false) {
   saveHashSoon();
 }
 freqEl.addEventListener("input", () => setFreq(v2f(+freqEl.value), true));
+$("#freqOut").addEventListener("click", (e) => {
+  e.preventDefault();
+  setFreq(mtof(Math.round(69 + 12 * Math.log2(freq / 440))));
+});
 // Step to the next equal-tempered semitone. If the slider left us between notes,
 // the first step lands on the nearest note in that direction.
 function stepSemitone(d) {
@@ -1066,6 +1185,29 @@ function layout() {
   requestDraw();
 }
 new ResizeObserver(layout).observe(cv);
+// Rotating from portrait while scrolled down (or on iOS Safari's viewport reflow) can leave
+// the top of the landscape stage scrolled out of view; snap back to the top after Safari's
+// rotation animation finishes (cancelling if the user touches the screen).
+const landscapeMQ = matchMedia("(max-height: 500px) and (orientation: landscape)");
+let rotTimers = [];
+function cancelRotTimers() { rotTimers.forEach(clearTimeout); rotTimers = []; }
+function onRotate() {
+  cancelRotTimers();
+  if (!landscapeMQ.matches) return;
+  const snap = () => { if (landscapeMQ.matches) { window.scrollTo(0, 0); layout(); } };
+  snap();
+  rotTimers = [150, 350].map((ms) => setTimeout(snap, ms));
+}
+landscapeMQ.addEventListener("change", onRotate);
+window.addEventListener("orientationchange", onRotate);
+screen.orientation?.addEventListener("change", onRotate);
+document.addEventListener("touchstart", cancelRotTimers, { passive: true });
+// In landscape, tapping the Envelope bar toggles cleanly between the envelope and the top.
+$(".env h2").addEventListener("click", () => {
+  if (!landscapeMQ.matches) return;
+  if (window.scrollY > 20) window.scrollTo({ top: 0, behavior: "smooth" });
+  else $(".env").scrollIntoView({ behavior: "smooth", block: "start" });
+});
 
 const coarse = matchMedia("(pointer: coarse)");
 let hoverPt = -1, hoverCurve = null, drag = null, touchy = coarse.matches;
@@ -1262,6 +1404,7 @@ cv.addEventListener("pointerdown", (e) => {
     }
     points.splice(at, 0, np);
     i = at; isNew = true;
+    setActivePreset(null);
     rebuild();
   }
   const p = points[i];
@@ -1277,7 +1420,7 @@ cv.addEventListener("pointermove", (e) => {
   const { px, py } = pos(e);
   if (drag) {
     if (e.pointerId !== drag.id) return;
-    if (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) > 4) drag.moved = true;
+    if (!drag.moved && Math.hypot(px - drag.sx, py - drag.sy) > (touchy ? 10 : 4)) drag.moved = true;
     if (!drag.moved) return;
     let x = UX(px + drag.ox), y = UY(py + drag.oy);
     if (e.shiftKey) { x = Math.round(x * 32) / 32; y = Math.round(y * 8) / 8; }
@@ -1285,6 +1428,7 @@ cv.addEventListener("pointermove", (e) => {
     const lo = i > 0 ? points[i - 1].x : 0;
     const hi = i < points.length - 1 ? points[i + 1].x : 1;
     points[i] = { x: clamp(x, lo, hi), y: clamp(y, -1, 1) };
+    setActivePreset(null);
     rebuild();
     return;
   }
@@ -1304,6 +1448,7 @@ function endDrag(e, cancelled) {
   if (!cancelled && !drag.moved && !drag.isNew && points.length > 2) {
     points.splice(drag.i, 1);
     hoverPt = -1;
+    setActivePreset(null);
     rebuild();
   }
   drag = null;
@@ -1324,9 +1469,28 @@ function setSmooth(on) {
   rebuild();
 }
 const blurAfterClick = (e) => { if (e.detail > 0) e.currentTarget.blur(); };
-$("#modeSmooth").addEventListener("click", (e) => { setSmooth(true); blurAfterClick(e); });
-$("#modeSharp").addEventListener("click", (e) => { setSmooth(false); blurAfterClick(e); });
+$("#modeSmooth").addEventListener("click", (e) => { if (!smooth) setActivePreset(null); setSmooth(true); blurAfterClick(e); });
+$("#modeSharp").addEventListener("click", (e) => { if (smooth) setActivePreset(null); setSmooth(false); blurAfterClick(e); });
 $("#play").addEventListener("click", (e) => { setPlaying(!playing); blurAfterClick(e); });
+
+let shareTimer = 0;
+$("#share").addEventListener("click", async (e) => {
+  const btn = e.currentTarget;
+  saveHashNow();
+  const url = location.href;
+  try {
+    await navigator.clipboard.writeText(url);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = url; t.style.position = "fixed"; t.style.opacity = "0";
+    document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+  }
+  btn.dataset.copied = "";
+  btn.querySelector("span").textContent = "Copied";
+  clearTimeout(shareTimer);
+  shareTimer = setTimeout(() => { delete btn.dataset.copied; btn.querySelector("span").textContent = "Share"; }, 1400);
+  blurAfterClick(e);
+});
 
 function iconPath(pts, sm) {
   const s = makeShape(pts, sm);
@@ -1345,6 +1509,7 @@ for (const pr of PRESETS) {
     else {
       stopSilly();
       points = pr.points();
+      setActivePreset(pr.smooth !== null ? pr : null);
       if (pr.smooth !== null) setSmooth(pr.smooth); else rebuild();
     }
     blurAfterClick(e);
@@ -1371,8 +1536,8 @@ window.addEventListener("keydown", (e) => {
     transpose(step);
     return;
   }
-  if (e.target instanceof HTMLInputElement) return;
-  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) spaceAction(); }
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
+  if (e.code === "Space") { e.preventDefault(); if (!e.repeat) document.body.classList.contains("seq-mode") ? setSeqPlaying(!seq.playing) : spaceAction(); }
   else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) loopTap(); }
   else if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); loopClear(); }
   else if (e.code === "KeyZ") setOctave(octave - 1);
@@ -1383,13 +1548,15 @@ window.addEventListener("keyup", (e) => noteOff(e.code));
 /* ---------- URL hash persistence ---------- */
 const fmt = (v) => String(+v.toFixed(4));
 let hashTimer = 0;
+function saveHashNow() {
+  clearTimeout(hashTimer);
+  const p = points.map((q) => `${fmt(q.x)},${fmt(q.y)}`).join(";");
+  const e = [env.a, env.d, env.s, env.r].map(fmt).join(",");
+  history.replaceState(null, "", `#m=${smooth ? "s" : "l"}&f=${freq.toFixed(2)}&e=${e}&p=${p}`);
+}
 function saveHashSoon() {
   clearTimeout(hashTimer);
-  hashTimer = setTimeout(() => {
-    const p = points.map((q) => `${fmt(q.x)},${fmt(q.y)}`).join(";");
-    const e = [env.a, env.d, env.s, env.r].map(fmt).join(",");
-    history.replaceState(null, "", `#m=${smooth ? "s" : "l"}&f=${freq.toFixed(2)}&e=${e}&p=${p}`);
-  }, 250);
+  hashTimer = setTimeout(saveHashNow, 250);
 }
 function loadHash() {
   const q = new URLSearchParams(location.hash.slice(1));
@@ -1409,6 +1576,7 @@ function loadHash() {
   pts.sort((a, b) => a.x - b.x); // stable: keeps jump order
   points = pts;
   smooth = q.get("m") !== "l";
+  return true;
 }
 
 /* ---------- frame loop ---------- */
@@ -1426,7 +1594,325 @@ function frame() {
   if (W) draw();
 }
 
-loadHash();
+/* ---------- sequencer (16-step synth piano-roll + 4 synthesized drums) ---------- */
+const SEQ_STEPS = 16;
+const SEQ_SCALES = {
+  pent:  [0, 2, 4, 7, 9, 12, 14, 16],
+  minor: [0, 2, 3, 5, 7, 8, 10, 12],
+  major: [0, 2, 4, 5, 7, 9, 11, 12],
+  chrom: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+};
+const SEQ_DRUMS = [
+  { id: "hat",   label: "HH", name: "Hi-Hat" },
+  { id: "clap",  label: "CP", name: "Clap" },
+  { id: "snare", label: "SD", name: "Snare" },
+  { id: "kick",  label: "BD", name: "Kick" },
+];
+const seq = {
+  playing: false, bpm: 115, scale: "pent", oct: 3, step: 0, next: 0, timer: 0, gen: 0,
+  locked: null, // null = live synth waveform & envelope; or { tone, env, path }
+  // synth[rowIndexFromBottom][step], drums[drumIndex][step]
+  synth: Array.from({ length: 13 }, () => new Uint8Array(SEQ_STEPS)),
+  drums: Array.from({ length: SEQ_DRUMS.length }, () => new Uint8Array(SEQ_STEPS)),
+  cols: Array.from({ length: SEQ_STEPS }, () => []),
+  nums: [],
+};
+
+// Starter groove so hitting Play immediately makes music
+(function seedSeq() {
+  for (const s of [0, 4, 8, 12]) seq.drums[3][s] = 1;           // Kick 4-on-the-floor
+  for (const s of [4, 12]) seq.drums[2][s] = 1;                 // Snare 2 & 4
+  for (const s of [0, 2, 4, 6, 8, 10, 12, 14]) seq.drums[0][s] = 1; // 8th-note Hat
+  seq.drums[1][12] = 1;                                         // Clap on 4
+  for (const [r, s] of [[0, 0], [2, 3], [4, 6], [3, 8], [5, 10], [2, 12], [1, 14]]) seq.synth[r][s] = 1;
+})();
+
+function playDrum(id, t) {
+  if (!ac) return;
+  if (id === "kick") {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(42, t + 0.065);
+    g.gain.setValueAtTime(1.0, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g).connect(drumBus);
+    o.start(t); o.stop(t + 0.29);
+  } else if (id === "snare") {
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), ng = ac.createGain();
+    n.buffer = noiseBuf;
+    f.type = "highpass"; f.frequency.value = 1100;
+    ng.gain.setValueAtTime(0.65, t);
+    ng.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    n.connect(f).connect(ng).connect(drumBus);
+    n.start(t); n.stop(t + 0.17);
+    const o = ac.createOscillator(), og = ac.createGain();
+    o.type = "triangle";
+    o.frequency.setValueAtTime(195, t);
+    o.frequency.exponentialRampToValueAtTime(105, t + 0.06);
+    og.gain.setValueAtTime(0.55, t);
+    og.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+    o.connect(og).connect(drumBus);
+    o.start(t); o.stop(t + 0.11);
+  } else if (id === "hat") {
+    const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = noiseBuf;
+    f.type = "highpass"; f.frequency.value = 7200;
+    g.gain.setValueAtTime(0.4, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+    n.connect(f).connect(g).connect(drumBus);
+    n.start(t); n.stop(t + 0.06);
+  } else if (id === "clap") {
+    for (const off of [0, 0.011, 0.022]) {
+      const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      n.buffer = noiseBuf;
+      f.type = "bandpass"; f.frequency.value = 1400; f.Q.value = 1.6;
+      const tail = off === 0.022 ? 0.14 : 0.025;
+      g.gain.setValueAtTime(0.55, t + off);
+      g.gain.exponentialRampToValueAtTime(0.001, t + off + tail);
+      n.connect(f).connect(g).connect(drumBus);
+      n.start(t + off); n.stop(t + off + tail + 0.01);
+    }
+  }
+}
+
+function playSeqNote(midi, t, dur) {
+  if (!ac) return;
+  const f = mtof(midi), o = ac.createOscillator(), nm = ac.createGain(), a = ac.createGain();
+  const tn = seq.locked ? seq.locked.tone : tone;
+  const en = seq.locked ? seq.locked.env : { ...env };
+  o.frequency.value = f;
+  o.setPeriodicWave(tn.wave);
+  nm.gain.value = normGain(f, tn.power);
+  envAttack(a.gain, t, en, dur);
+  o.connect(nm).connect(a).connect(keyBus);
+  o.start(t);
+  o.stop(envRelease(a.gain, t + dur, dur, en, true));
+}
+
+function updateSeqLockUI() {
+  const btn = $("#seqLock");
+  const locked = !!seq.locked;
+  btn.setAttribute("aria-pressed", String(locked));
+  btn.querySelector("span").textContent = locked ? "Locked" : "Lock sound";
+  $("#seqWaveIco path").setAttribute("d", locked ? seq.locked.path : iconPath(points, smooth));
+}
+
+function seqMidi(rowIdx) {
+  return 12 * (seq.oct + 1) + SEQ_SCALES[seq.scale][rowIdx];
+}
+
+function buildSeqGrid() {
+  const grid = $("#seqGrid");
+  grid.innerHTML = "";
+  seq.cols = Array.from({ length: SEQ_STEPS }, () => []);
+  seq.nums = [];
+  const semis = SEQ_SCALES[seq.scale];
+
+  // Step number header row
+  const corner = document.createElement("div");
+  grid.appendChild(corner);
+  for (let s = 0; s < SEQ_STEPS; s++) {
+    const n = document.createElement("div");
+    n.className = "seq-num";
+    n.textContent = s % 4 === 0 ? String(s / 4 + 1) : "·";
+    grid.appendChild(n);
+    seq.nums.push(n);
+  }
+
+  // Synth rows (top = highest pitch, bottom = lowest)
+  for (let r = semis.length - 1; r >= 0; r--) {
+    const lbl = document.createElement("div");
+    lbl.className = "seq-lbl";
+    lbl.textContent = noteName(seqMidi(r));
+    lbl.title = "Preview note";
+    lbl.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ensureAudio(); ac.resume();
+      playSeqNote(seqMidi(r), ac.currentTime, 0.22);
+    });
+    grid.appendChild(lbl);
+    for (let s = 0; s < SEQ_STEPS; s++) {
+      const c = document.createElement("div");
+      c.className = "seq-cell" + (Math.floor(s / 4) % 2 ? "" : " beat") + (seq.synth[r][s] ? " on" : "");
+      c.dataset.kind = "synth"; c.dataset.row = r; c.dataset.step = s;
+      grid.appendChild(c);
+      seq.cols[s].push(c);
+    }
+  }
+
+  const sep = document.createElement("div");
+  sep.className = "seq-sep";
+  grid.appendChild(sep);
+
+  // 4 drum rows
+  SEQ_DRUMS.forEach((d, r) => {
+    const lbl = document.createElement("div");
+    lbl.className = "seq-lbl drum";
+    lbl.textContent = d.label;
+    lbl.title = d.name;
+    lbl.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      ensureAudio(); ac.resume();
+      playDrum(d.id, ac.currentTime);
+    });
+    grid.appendChild(lbl);
+    for (let s = 0; s < SEQ_STEPS; s++) {
+      const c = document.createElement("div");
+      c.className = "seq-cell drum" + (Math.floor(s / 4) % 2 ? "" : " beat") + (seq.drums[r][s] ? " on" : "");
+      c.dataset.kind = "drum"; c.dataset.row = r; c.dataset.step = s;
+      grid.appendChild(c);
+      seq.cols[s].push(c);
+    }
+  });
+}
+
+// Drag-to-paint cells cleanly on both mouse and touch
+let seqPaint = null; // { val: 0 | 1, id: pointerId }
+function paintSeqCell(el, preview = false) {
+  if (!el || !el.classList.contains("seq-cell")) return;
+  const kind = el.dataset.kind, r = +el.dataset.row, s = +el.dataset.step;
+  const arr = kind === "synth" ? seq.synth[r] : seq.drums[r];
+  if (arr[s] === seqPaint.val) return;
+  arr[s] = seqPaint.val;
+  el.classList.toggle("on", !!seqPaint.val);
+  if (preview && seqPaint.val && !seq.playing) {
+    ensureAudio(); ac.resume();
+    if (kind === "synth") playSeqNote(seqMidi(r), ac.currentTime, 0.18);
+    else playDrum(SEQ_DRUMS[r].id, ac.currentTime);
+  }
+}
+{
+  const grid = $("#seqGrid");
+  grid.addEventListener("pointerdown", (e) => {
+    if (e.button > 0) return;
+    const cell = e.target.closest(".seq-cell");
+    if (!cell) return;
+    e.preventDefault();
+    grid.setPointerCapture(e.pointerId);
+    const arr = cell.dataset.kind === "synth" ? seq.synth[+cell.dataset.row] : seq.drums[+cell.dataset.row];
+    seqPaint = { val: arr[+cell.dataset.step] ? 0 : 1, id: e.pointerId };
+    paintSeqCell(cell, true);
+  });
+  grid.addEventListener("pointermove", (e) => {
+    if (!seqPaint || e.pointerId !== seqPaint.id) return;
+    paintSeqCell(document.elementFromPoint(e.clientX, e.clientY));
+  });
+  const endPaint = (e) => { if (seqPaint && e.pointerId === seqPaint.id) seqPaint = null; };
+  grid.addEventListener("pointerup", endPaint);
+  grid.addEventListener("pointercancel", endPaint);
+  grid.addEventListener("lostpointercapture", endPaint);
+}
+
+let seqLitCol = -1;
+function showSeqCol(s) {
+  if (seqLitCol >= 0) {
+    for (const c of seq.cols[seqLitCol]) c.classList.remove("now");
+    seq.nums[seqLitCol]?.classList.remove("now");
+  }
+  seqLitCol = s;
+  if (s >= 0) {
+    for (const c of seq.cols[s]) c.classList.add("now");
+    seq.nums[s]?.classList.add("now");
+  }
+}
+
+function seqTick() {
+  const now = ac.currentTime;
+  if (seq.next < now - 0.1) seq.next = now + 0.02; // skip missed beats if tab was backgrounded
+  const stepDur = 60 / seq.bpm / 4; // 16th note
+  const semis = SEQ_SCALES[seq.scale];
+  const gen = seq.gen;
+  while (seq.next < now + 0.12) {
+    const t = seq.next, s = seq.step;
+    if (silly && !seq.locked && semis.some((_, r) => seq.synth[r][s])) startSilly();
+    for (let r = 0; r < semis.length; r++) {
+      if (seq.synth[r][s]) playSeqNote(seqMidi(r), t, stepDur * 0.85);
+    }
+    for (let r = 0; r < SEQ_DRUMS.length; r++) {
+      if (seq.drums[r][s]) playDrum(SEQ_DRUMS[r].id, t);
+    }
+    setTimeout(() => { if (seq.playing && seq.gen === gen) showSeqCol(s); }, Math.max(0, (t - now) * 1000));
+    seq.next += stepDur;
+    seq.step = (s + 1) % SEQ_STEPS;
+  }
+}
+
+function setSeqPlaying(on) {
+  seq.playing = on;
+  const btn = $("#seqPlay");
+  btn.setAttribute("aria-pressed", String(on));
+  btn.textContent = on ? "■ Stop" : "▶ Play";
+  clearInterval(seq.timer);
+  seq.gen++;
+  if (on) {
+    ensureAudio(); ac.resume();
+    seq.step = 0;
+    seq.next = ac.currentTime + 0.03;
+    seq.timer = setInterval(seqTick, 25);
+    seqTick();
+  } else {
+    showSeqCol(-1);
+  }
+}
+
+$("#seqPlay").addEventListener("click", (e) => { setSeqPlaying(!seq.playing); blurAfterClick(e); });
+$("#seqLock").addEventListener("click", (e) => {
+  if (seq.locked) {
+    seq.locked = null;
+  } else {
+    if (shapeDirty) { shapeDirty = false; computeSpectrum(); if (ac) pushWave(); }
+    ensureAudio();
+    seq.locked = { tone, env: { ...env }, path: iconPath(points, smooth) };
+  }
+  updateSeqLockUI();
+  blurAfterClick(e);
+});
+$("#seqBpm").addEventListener("input", (e) => { seq.bpm = +e.target.value; $("#seqBpmOut").textContent = seq.bpm; });
+$("#seqScale").addEventListener("change", (e) => { seq.scale = e.target.value; buildSeqGrid(); });
+function setSeqOct(o) { seq.oct = clamp(o, 1, 6); $("#seqOctOut").textContent = "C" + seq.oct; buildSeqGrid(); }
+$("#seqOctDown").addEventListener("click", (e) => { setSeqOct(seq.oct - 1); blurAfterClick(e); });
+$("#seqOctUp").addEventListener("click", (e) => { setSeqOct(seq.oct + 1); blurAfterClick(e); });
+$("#seqClear").addEventListener("click", (e) => {
+  for (const r of seq.synth) r.fill(0);
+  for (const r of seq.drums) r.fill(0);
+  buildSeqGrid();
+  blurAfterClick(e);
+});
+$("#seqRand").addEventListener("click", (e) => {
+  for (const r of seq.synth) r.fill(0);
+  for (const r of seq.drums) r.fill(0);
+  const rows = SEQ_SCALES[seq.scale].length;
+  // Musical drum groove
+  for (let s = 0; s < SEQ_STEPS; s++) {
+    if (s % 4 === 0 || (s % 2 === 0 && Math.random() < 0.25)) seq.drums[3][s] = 1; // kick
+    if (s === 4 || s === 12 || (s % 4 === 2 && Math.random() < 0.15)) seq.drums[2][s] = 1; // snare
+    if (s % 2 === 0 ? Math.random() < 0.8 : Math.random() < 0.3) seq.drums[0][s] = 1; // hat
+    if ((s === 4 || s === 12) && Math.random() < 0.5) seq.drums[1][s] = 1; // clap
+    if (Math.random() < (s % 4 === 0 ? 0.75 : 0.35)) {
+      seq.synth[Math.floor(Math.random() * rows)][s] = 1;
+    }
+  }
+  buildSeqGrid();
+  blurAfterClick(e);
+});
+
+function setView(mode) {
+  const isSeq = mode === "seq";
+  document.body.classList.toggle("seq-mode", isSeq);
+  $("#seqView").hidden = !isSeq;
+  $("#tabSynth").setAttribute("aria-selected", String(!isSeq));
+  $("#tabSeq").setAttribute("aria-selected", String(isSeq));
+  window.scrollTo(0, 0);
+  if (isSeq) updateSeqLockUI();
+  else requestAnimationFrame(layout);
+}
+$("#tabSynth").addEventListener("click", (e) => { setView("synth"); blurAfterClick(e); });
+$("#tabSeq").addEventListener("click", (e) => { setView("seq"); blurAfterClick(e); });
+
+buildSeqGrid();
+if (!loadHash()) setActivePreset(PRESETS[0]);
+updateSeqLockUI();
 renderEnv();
 setSmooth(smooth);
 setFreq(freq);
