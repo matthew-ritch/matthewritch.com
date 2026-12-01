@@ -4,37 +4,374 @@ layout: default
 
 <link href="/styles/blogposts.css" rel="stylesheet">
 
-<small>{{ page.date | date: "%-d %B %Y" }}</small>
-<h1>{{ page.title }}</h1>
-{% if page.author %}
-<p class="view">by {{ page.author }}</p>
-{% endif %}
-{% if page.tags %}
-  <div class="tags">
-    {% for tag in page.tags %}
-      <a href="/tags/#{{ tag | slugify }}" class="tag">{{ tag }}</a>{% unless forloop.last %}, {% endunless %}
-    {% endfor %}
+<div id="read-progress" aria-hidden="true"></div>
+
+{% assign words = content | strip_html | number_of_words %}
+{% assign mins = words | divided_by: 220 %}
+{% if mins < 1 %}{% assign mins = 1 %}{% endif %}
+
+<article class="post-article">
+  <header class="post-header">
+    <h1 class="post-title">{{ page.title }}</h1>
+    <div class="post-meta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time>
+      <span aria-hidden="true">·</span>
+      <span>{{ mins }} min read</span>
+      {% if page.author %}
+        <span aria-hidden="true">·</span>
+        <span>by {{ page.author }}</span>
+      {% endif %}
+    </div>
+    {% if page.tags and page.tags.size > 0 %}
+      <div class="post-tags">
+        {% for tag in page.tags %}
+          <a href="/tags/#{{ tag | slugify }}" class="post-tag">{{ tag }}</a>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </header>
+
+  <details id="mobile-toc" class="mobile-toc" hidden>
+    <summary>Contents</summary>
+    <nav aria-label="Table of contents"></nav>
+  </details>
+
+  <div class="prose post-body">
+    {{ content }}
   </div>
-{% endif %}
 
-<br>
+  {% if page.previous or page.next %}
+    <nav class="post-nav" aria-label="Post navigation">
+      <div class="post-nav-item">
+        {% if page.previous %}
+          <span class="post-nav-label">← Previous</span>
+          <a href="{{ page.previous.url }}">{{ page.previous.title }}</a>
+        {% endif %}
+      </div>
+      <div class="post-nav-item post-nav-next">
+        {% if page.next %}
+          <span class="post-nav-label">Next →</span>
+          <a href="{{ page.next.url }}">{{ page.next.title }}</a>
+        {% endif %}
+      </div>
+    </nav>
+  {% endif %}
+</article>
 
-<div class="prose" style="margin-top: 2%;">
-  {{ content }}
+<div id="img-lightbox" class="img-lightbox" hidden role="dialog" aria-modal="true" aria-label="Enlarged image">
+  <img alt="">
+  <p class="img-lightbox-cap"></p>
 </div>
 
 <script>
   document.addEventListener("DOMContentLoaded", function () {
-    document.querySelectorAll('.prose h1, .prose h2, .prose h3, .prose h4, .prose h5, .prose h6').forEach(function (heading) {
-      if (heading.id) {
-        var link = document.createElement('a');
-        link.href = '#' + heading.id;
-        link.className = 'header-anchor';
-        link.setAttribute('aria-label', 'Link to this section');
-        link.innerHTML = '🔗';
-        heading.appendChild(link);
+    var body = document.querySelector(".post-body");
+    if (!body) return;
+
+    // 1. Quiet hover '#' heading anchors (click copies section link)
+    var headings = Array.from(body.querySelectorAll("h2, h3, h4"));
+    var usedIds = new Set();
+    headings.forEach(function (h) {
+      if (!h.id) {
+        var base = h.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+        var id = base, n = 2;
+        while (usedIds.has(id) || document.getElementById(id)) id = base + "-" + n++;
+        h.id = id;
       }
+      usedIds.add(h.id);
+      var a = document.createElement("a");
+      a.href = "#" + h.id;
+      a.className = "header-anchor";
+      a.setAttribute("aria-label", "Link to this section");
+      a.textContent = "#";
+      a.addEventListener("click", function () {
+        var url = location.origin + location.pathname + "#" + h.id;
+        if (navigator.clipboard) navigator.clipboard.writeText(url).catch(function () {});
+        a.textContent = "✓";
+        setTimeout(function () { a.textContent = "#"; }, 1200);
+      });
+      h.appendChild(a);
     });
+
+    // 2. Sticky desktop left outline + collapsible mobile TOC (h2 & h3)
+    var tocHeadings = Array.from(body.querySelectorAll("h2, h3"));
+    if (tocHeadings.length >= 2) {
+      var minLevel = Math.min.apply(null, tocHeadings.map(function (h) { return +h.tagName[1]; }));
+      var inlineToc = body.querySelector("#markdown-toc");
+      if (inlineToc) inlineToc.classList.add("has-auto-toc");
+
+      var buildList = function () {
+        var ul = document.createElement("ul");
+        tocHeadings.forEach(function (h) {
+          var li = document.createElement("li");
+          if (+h.tagName[1] > minLevel) li.className = "toc-sub";
+          var link = document.createElement("a");
+          link.href = "#" + h.id;
+          // Clone heading text without the trailing '#' anchor
+          var clone = h.cloneNode(true);
+          var anc = clone.querySelector(".header-anchor");
+          if (anc) anc.remove();
+          link.textContent = clone.textContent.trim();
+          li.appendChild(link);
+          ul.appendChild(li);
+        });
+        return ul;
+      };
+
+      var sideToc = document.getElementById("post-toc");
+      if (sideToc) {
+        sideToc.appendChild(buildList());
+        sideToc.hidden = false;
+
+        // Scroll-spy active section
+        var tocLinks = new Map();
+        sideToc.querySelectorAll("a").forEach(function (a) {
+          tocLinks.set(a.getAttribute("href").slice(1), a);
+        });
+        var activeId = null;
+        var setActive = function (id) {
+          if (!id || id === activeId) return;
+          if (activeId && tocLinks.has(activeId)) tocLinks.get(activeId).classList.remove("active");
+          activeId = id;
+          var el = tocLinks.get(id);
+          if (el) {
+            el.classList.add("active");
+            el.scrollIntoView({ block: "nearest" });
+          }
+        };
+        var updateSpy = function () {
+          var y = window.scrollY + 110;
+          var current = tocHeadings[0].id;
+          for (var i = 0; i < tocHeadings.length; i++) {
+            if (tocHeadings[i].getBoundingClientRect().top + window.scrollY <= y) {
+              current = tocHeadings[i].id;
+            } else {
+              break;
+            }
+          }
+          setActive(current);
+        };
+        var spyRaf = 0;
+        window.addEventListener("scroll", function () {
+          if (!spyRaf) spyRaf = requestAnimationFrame(function () { spyRaf = 0; updateSpy(); });
+        }, { passive: true });
+        updateSpy();
+      }
+
+      var mobToc = document.getElementById("mobile-toc");
+      if (mobToc) {
+        mobToc.querySelector("nav").appendChild(buildList());
+        mobToc.hidden = false;
+        mobToc.addEventListener("click", function (e) {
+          if (e.target.tagName === "A") mobToc.open = false;
+        });
+      }
+    }
+
+    // 3. Mobile-safe scrollable wrapper for Markdown tables
+    body.querySelectorAll("table").forEach(function (tbl) {
+      if (tbl.parentElement && tbl.parentElement.classList.contains("table-wrap")) return;
+      var wrap = document.createElement("div");
+      wrap.className = "table-wrap";
+      tbl.parentNode.insertBefore(wrap, tbl);
+      wrap.appendChild(tbl);
+    });
+
+    // 3b. Subtle Copy button on code/prompt blocks
+    body.querySelectorAll("pre").forEach(function (pre) {
+      if (pre.parentElement && pre.parentElement.classList.contains("code-wrap")) return;
+      var wrap = document.createElement("div");
+      wrap.className = "code-wrap";
+      pre.parentNode.insertBefore(wrap, pre);
+      wrap.appendChild(pre);
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy";
+      btn.textContent = "Copy";
+      btn.setAttribute("aria-label", "Copy code");
+      btn.addEventListener("click", function () {
+        var text = (pre.querySelector("code") || pre).textContent;
+        var done = function () {
+          btn.textContent = "Copied";
+          btn.dataset.copied = "";
+          setTimeout(function () { btn.textContent = "Copy"; delete btn.dataset.copied; }, 1400);
+        };
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(text).then(done).catch(function () {});
+        } else {
+          var t = document.createElement("textarea");
+          t.value = text; t.style.position = "fixed"; t.style.opacity = "0";
+          document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove();
+          done();
+        }
+      });
+      wrap.appendChild(btn);
+    });
+
+    // 4. Reading progress bar
+    var bar = document.getElementById("read-progress");
+    if (bar) {
+      var barRaf = 0;
+      var updateBar = function () {
+        barRaf = 0;
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        bar.style.width = pct.toFixed(2) + "%";
+      };
+      window.addEventListener("scroll", function () {
+        if (!barRaf) barRaf = requestAnimationFrame(updateBar);
+      }, { passive: true });
+      updateBar();
+    }
+
+    // 5. Click-to-zoom lightbox for images/charts
+    var lb = document.getElementById("img-lightbox");
+    if (lb) {
+      var lbImg = lb.querySelector("img");
+      var lbCap = lb.querySelector(".img-lightbox-cap");
+      var closeLb = function () { lb.hidden = true; document.body.style.overflow = ""; };
+      body.querySelectorAll("img").forEach(function (img) {
+        if (img.closest("a")) return;
+        img.classList.add("zoomable");
+        img.addEventListener("click", function () {
+          lbImg.src = img.currentSrc || img.src;
+          lbImg.alt = img.alt || "";
+          lbCap.textContent = img.alt || "";
+          lbCap.hidden = !img.alt;
+          lb.hidden = false;
+          document.body.style.overflow = "hidden";
+        });
+      });
+      lb.addEventListener("click", closeLb);
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && !lb.hidden) closeLb();
+      });
+    }
+
+    // 6. Link hover previews (desktop pointer only): in-page anchors, internal pages, and Wikipedia
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      var card = document.createElement("div");
+      card.className = "link-preview";
+      card.hidden = true;
+      card.innerHTML = '<div class="lp-body"><div class="lp-meta"></div><div class="lp-title"></div><div class="lp-desc"></div></div><img class="lp-img" alt="" hidden>';
+      document.body.appendChild(card);
+
+      var lpMeta = card.querySelector(".lp-meta");
+      var lpTitle = card.querySelector(".lp-title");
+      var lpDesc = card.querySelector(".lp-desc");
+      var lpImg = card.querySelector(".lp-img");
+      var cache = new Map();
+      var showTimer = 0, hideTimer = 0, activeLink = null;
+
+      function positionCard(link) {
+        var r = link.getBoundingClientRect();
+        var pad = 12;
+        card.style.left = "0px";
+        card.style.top = "0px";
+        card.hidden = false;
+        var cw = card.offsetWidth, ch = card.offsetHeight;
+        var left = Math.min(Math.max(pad, r.left), window.innerWidth - cw - pad);
+        var below = r.bottom + 10 + ch <= window.innerHeight - pad;
+        var top = below ? r.bottom + 8 : Math.max(pad, r.top - ch - 8);
+        card.style.left = Math.round(left) + "px";
+        card.style.top = Math.round(top) + "px";
+      }
+
+      function renderPreview(data, link) {
+        if (activeLink !== link || !data) return;
+        lpMeta.textContent = data.meta || "";
+        lpMeta.hidden = !data.meta;
+        lpTitle.textContent = data.title || "";
+        lpTitle.hidden = !data.title;
+        lpDesc.textContent = data.desc || "";
+        lpDesc.hidden = !data.desc;
+        if (data.img) { lpImg.src = data.img; lpImg.hidden = false; }
+        else { lpImg.removeAttribute("src"); lpImg.hidden = true; }
+        positionCard(link);
+      }
+
+      function getAnchorPreview(hash) {
+        var target = document.getElementById(decodeURIComponent(hash.slice(1)));
+        if (!target) return null;
+        var title = "", desc = "";
+        if (/^H[1-6]$/.test(target.tagName)) {
+          var cl = target.cloneNode(true);
+          var anc = cl.querySelector(".header-anchor");
+          if (anc) anc.remove();
+          title = cl.textContent.trim();
+          var next = target.nextElementSibling;
+          while (next && !next.textContent.trim()) next = next.nextElementSibling;
+          if (next) desc = next.textContent.trim().slice(0, 220);
+        } else {
+          desc = target.textContent.trim().slice(0, 260);
+        }
+        return { meta: "In this post", title: title, desc: desc };
+      }
+
+      async function fetchPreview(url) {
+        if (cache.has(url.href)) return cache.get(url.href);
+        var data = null;
+        try {
+          if (url.origin === location.origin) {
+            if (url.pathname === location.pathname && url.hash) {
+              data = getAnchorPreview(url.hash);
+            } else {
+              var res = await fetch(url.href);
+              if (res.ok && (res.headers.get("content-type") || "").includes("text/html")) {
+                var doc = new DOMParser().parseFromString(await res.text(), "text/html");
+                var title = (doc.querySelector('meta[property="og:title"]')?.content || doc.title || "").replace(/\s*\|\s*Matthew Ritch$/, "");
+                var desc = doc.querySelector('meta[property="og:description"]')?.content || doc.querySelector('meta[name="description"]')?.content || "";
+                var time = doc.querySelector("article time")?.textContent.trim() || "";
+                var ogImg = doc.querySelector('meta[property="og:image"]')?.content || "";
+                if (ogImg.endsWith("/images/user-image.png")) ogImg = "";
+                if (title || desc) data = { meta: time || url.pathname, title: title, desc: desc.slice(0, 220), img: ogImg };
+              }
+            }
+          } else {
+            var wm = url.hostname.match(/^([a-z-]+)\.wikipedia\.org$/);
+            if (wm && url.pathname.startsWith("/wiki/")) {
+              var slug = url.pathname.slice(6).split("#")[0];
+              var wres = await fetch("https://" + wm[1] + ".wikipedia.org/api/rest_v1/page/summary/" + encodeURIComponent(decodeURIComponent(slug)));
+              if (wres.ok) {
+                var j = await wres.json();
+                if (j.extract) data = { meta: "Wikipedia", title: j.title, desc: j.extract.slice(0, 220), img: j.thumbnail?.source || "" };
+              }
+            }
+          }
+        } catch (e) {}
+        cache.set(url.href, data);
+        return data;
+      }
+
+      function scheduleHide() {
+        clearTimeout(showTimer);
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(function () { card.hidden = true; activeLink = null; }, 180);
+      }
+
+      card.addEventListener("mouseenter", function () { clearTimeout(hideTimer); });
+      card.addEventListener("mouseleave", scheduleHide);
+
+      body.querySelectorAll("a[href]").forEach(function (link) {
+        if (link.classList.contains("header-anchor")) return;
+        var url;
+        try { url = new URL(link.href, location.href); } catch (e) { return; }
+        var isInternal = url.origin === location.origin;
+        var isWiki = /^[a-z-]+\.wikipedia\.org$/.test(url.hostname) && url.pathname.startsWith("/wiki/");
+        if (!isInternal && !link.querySelector("img")) link.classList.add("ext-link");
+        if (!isInternal && !isWiki) return;
+
+        link.addEventListener("mouseenter", function () {
+          clearTimeout(hideTimer);
+          clearTimeout(showTimer);
+          activeLink = link;
+          showTimer = setTimeout(function () {
+            fetchPreview(url).then(function (data) { renderPreview(data, link); });
+          }, 220);
+        });
+        link.addEventListener("mouseleave", scheduleHide);
+      });
+    }
   });
 </script>
 

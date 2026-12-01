@@ -5,59 +5,109 @@ title: Tags
 
 <link href="/styles/blogposts.css" rel="stylesheet">
 
-<h1>Tags:</h1>
-<ul id="tag-list">
-  {% assign tags = site.tags | sort %}
-  {% for tag in tags %}
-    <li>
-      <a href="#{{ tag[0] | slugify }}" class="tag-link">{{ tag[0] }}</a> ({{ tag[1].size }})
-    </li>
-  {% endfor %}
-</ul>
+<style>
+.tags-page { max-width: 68ch; width: 100%; }
+.tags-title { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.015em; margin: 0 0 1rem; color: #111827; }
+.tag-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; padding: 0; margin: 0 0 2rem; }
+.tag-pill {
+  display: inline-flex; align-items: center; gap: 0.4rem;
+  padding: 0.3rem 0.75rem; font-size: 0.84rem; font-weight: 500;
+  color: #374151; background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 999px;
+  text-decoration: none; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+.tag-pill:hover { background: #e5e7eb; border-color: #d1d5db; color: #111827; text-decoration: none; }
+.tag-pill .cnt { font-size: 0.76rem; color: #6b7280; }
+.tag-pill.active { background: #111827; border-color: #111827; color: #fff; }
+.tag-pill.active .cnt { color: #9ca3af; }
+.tag-section { margin-bottom: 2.25rem; }
+.tag-section-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb; padding-bottom: 0.4rem; margin: 0 0 0.9rem;
+}
+.tag-section-head h2 { font-size: 1.15rem; font-weight: 700; margin: 0; color: #111827; }
+.tag-section-head span { font-size: 0.8rem; color: #6b7280; }
+.tag-posts { list-style: none; padding: 0; margin: 0; }
+.tag-posts li { margin-bottom: 1.15rem; }
+.tag-post-title { font-size: 1.02rem; font-weight: 600; color: #111827; text-decoration: none; line-height: 1.35; }
+.tag-post-title:hover { color: #0284c7; text-decoration: underline; }
+.tag-post-meta { font-size: 0.8rem; color: #6b7280; margin-top: 0.15rem; }
+.tag-post-excerpt { font-size: 0.9rem; color: #4b5563; margin-top: 0.28rem; line-height: 1.48; }
+</style>
 
-<div id="tag-sections" style="margin-top: 2%;">
-  {% assign tags = site.tags | sort %}
-  {% for tag in tags %}
-    <section class="tag-section" id="{{ tag[0] | slugify }}-section">
-      <h2 id="{{ tag[0] | slugify }}">{{ tag[0] }}</h2>
-      <ul>
-        {% for post in tag[1] %}
-          <li>
-            <a href="{{ post.url | remove: '.html'  }}">{{ post.title }}</a>
-          </li>
-        {% endfor %}
-      </ul>
-    </section>
-  {% endfor %}
+{% assign tags = site.tags | sort %}
+
+<div class="tags-page">
+  <h1 class="tags-title">Tags</h1>
+
+  <ul class="tag-pills" id="tag-list">
+    <li>
+      <a href="#all" class="tag-pill active" data-tag="">All <span class="cnt">{{ site.posts.size }}</span></a>
+    </li>
+    {% for tag in tags %}
+      <li>
+        <a href="#{{ tag[0] | slugify }}" class="tag-pill" data-tag="{{ tag[0] | slugify }}">{{ tag[0] }} <span class="cnt">{{ tag[1].size }}</span></a>
+      </li>
+    {% endfor %}
+  </ul>
+
+  <div id="tag-sections">
+    {% for tag in tags %}
+      <section class="tag-section" id="{{ tag[0] | slugify }}-section" data-tag="{{ tag[0] | slugify }}">
+        <div class="tag-section-head">
+          <h2 id="{{ tag[0] | slugify }}">{{ tag[0] }}</h2>
+          <span>{{ tag[1].size }} {% if tag[1].size == 1 %}post{% else %}posts{% endif %}</span>
+        </div>
+        <ul class="tag-posts">
+          {% for post in tag[1] %}
+            {% assign words = post.content | strip_html | number_of_words %}
+            {% assign mins = words | divided_by: 220 %}
+            {% if mins < 1 %}{% assign mins = 1 %}{% endif %}
+            <li>
+              <a class="tag-post-title" href="{{ post.url | remove: '.html' }}">{{ post.title }}</a>
+              <div class="tag-post-meta">{{ post.date | date: "%B %-d, %Y" }} · {{ mins }} min read</div>
+              {% if post.excerpt %}
+                <div class="tag-post-excerpt">{{ post.excerpt | strip_html | strip_newlines | truncatewords: 28 }}</div>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endfor %}
+  </div>
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  const tagLinks = document.querySelectorAll('.tag-link');
-  const tagSections = document.querySelectorAll('.tag-section');
+document.addEventListener('DOMContentLoaded', function () {
+  var pills = Array.from(document.querySelectorAll('.tag-pill'));
+  var sections = Array.from(document.querySelectorAll('.tag-section'));
+  var validTags = new Set(sections.map(function (s) { return s.dataset.tag; }));
+  var current = '';
 
-  function showTag(tagId) {
-    tagSections.forEach(section => {
-      section.style.display = section.id === tagId + '-section' ? 'block' : 'none';
+  function applyFilter(tag) {
+    current = validTags.has(tag) ? tag : '';
+    pills.forEach(function (p) {
+      p.classList.toggle('active', p.dataset.tag === current);
+    });
+    sections.forEach(function (s) {
+      s.style.display = (!current || s.dataset.tag === current) ? '' : 'none';
     });
   }
 
-  tagLinks.forEach(link => {
-    link.addEventListener('click', function(e) {
+  pills.forEach(function (pill) {
+    pill.addEventListener('click', function (e) {
       e.preventDefault();
-      const tagId = this.getAttribute('href').substring(1);
-      showTag(tagId);
-      // Optionally update the hash in the URL
-      window.location.hash = tagId;
+      var next = pill.dataset.tag;
+      if (next && next === current) next = ''; // clicking active tag returns to All
+      applyFilter(next);
+      if (next) history.replaceState(null, '', '#' + next);
+      else history.replaceState(null, '', location.pathname);
     });
   });
 
-  // Show all sections by default, or only the one matching the hash
-  const hash = window.location.hash.substring(1);
-  if (hash) {
-    showTag(hash);
-  } else {
-    tagSections.forEach(section => section.style.display = 'block');
-  }
+  window.addEventListener('hashchange', function () {
+    applyFilter(location.hash.slice(1));
+  });
+
+  applyFilter(location.hash.slice(1));
 });
 </script>

@@ -6,7 +6,7 @@ title: Blog
 <link href="/styles/blogposts.css" rel="stylesheet">
 
 <style>
-.blog-list { list-style: none; padding: 0; margin: 0; }
+.blog-list { list-style: none; padding: 0; margin: 0; max-width: 68ch; }
 .blog-list li { margin-bottom: 2em; }
 .blog-item-title { font-size: 1.15em; font-weight: 700; }
 .blog-item-meta { font-size: 0.85em; color: #6f6e69; margin-top: 0.15em; }
@@ -25,9 +25,12 @@ title: Blog
 
 <ul class="blog-list">
     {% for post in site.posts %}
+        {% assign words = post.content | strip_html | number_of_words %}
+        {% assign mins = words | divided_by: 220 %}
+        {% if mins < 1 %}{% assign mins = 1 %}{% endif %}
         <li>
             <a class="blog-item-title" href="{{ post.url | remove: '.html' }}">{{ post.title }}</a>
-            <div class="blog-item-meta">{{ post.date | date: "%B %-d, %Y" }}</div>
+            <div class="blog-item-meta">{{ post.date | date: "%B %-d, %Y" }} · {{ mins }} min read</div>
             {% if post.excerpt %}
                 <div class="blog-item-excerpt">{{ post.excerpt | strip_html | strip_newlines }}</div>
             {% endif %}

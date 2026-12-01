@@ -10,11 +10,11 @@ permalink: /fun/
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="cf-2fa-verify" content="0fab03255b86805">
   <meta name="description"
-    content="Interactive browser toys by Matthew Ritch. Camera filters, audio-reactive visuals, and simulations of branching growth, slime mold, and lightning.">
+    content="Interactive browser toys by Matthew Ritch. A drawable waveform synthesizer and sequencer, camera filters, audio-reactive visuals, and simulations of branching growth, slime mold, and lightning.">
   <link rel="canonical" href="{{ page.url | absolute_url }}">
   <meta property="og:title" content="Fun | Matthew Ritch">
   <meta property="og:description"
-    content="Interactive browser toys. Camera filters, audio-reactive visuals, and simulations of branching growth, slime mold, and lightning.">
+    content="Interactive browser toys. A drawable waveform synthesizer and sequencer, camera filters, audio-reactive visuals, and simulations of branching growth, slime mold, and lightning.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{{ page.url | absolute_url }}">
   <meta property="twitter:title" content="Fun | Matthew Ritch">
@@ -54,6 +54,12 @@ permalink: /fun/
       aspect-ratio: 480 / 430;
     }
 
+    .embed-wrap.ratio-shapenote {
+      width: 960px;
+      height: 680px;
+      border-radius: 14px;
+    }
+
     .embed-desc {
       max-width: 480px;
       margin: 0.25em 0 0.5em;
@@ -74,6 +80,18 @@ permalink: /fun/
         <a class="text-black" href="/blog">Blog</a>
       </div>
       <div class="flex flex-col w-full gap-8">
+
+        <!-- Browser synth -->
+        <div class="flex flex-col md:flex-row md:flex-wrap w-full p-4 justify-center gap-4">
+          <div class="flex flex-col items-center w-full">
+            <a href="/fun/shapenote/">Shapenote</a>
+            <p class="embed-desc">Drawable waveform synth, looper, and step sequencer.</p>
+            <div class="embed-wrap ratio-shapenote">
+              <iframe src="/fun/shapenote/" allowfullscreen
+                title="Shapenote drawable waveform synthesizer and sequencer"></iframe>
+            </div>
+          </div>
+        </div>
 
         <!-- Camera filter (needs more vertical room for the controls bar) -->
         <div class="flex flex-col md:flex-row md:flex-wrap w-full p-4 justify-center gap-4">
