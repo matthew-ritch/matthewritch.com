@@ -49,6 +49,7 @@ permalink: /fun/shapenote/
   .presets { display: flex; flex-wrap: wrap; gap: 8px; }
   .presets button { display: inline-flex; align-items: center; gap: 9px; padding: 7px 13px 7px 10px; }
   .presets svg { width: 30px; height: 16px; overflow: visible; }
+  .presets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
   .presets svg path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
   .keys { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 14px 16px; }
   .piano { position: relative; height: 116px; flex: 1 1 360px; max-width: 640px;
@@ -83,6 +84,19 @@ permalink: /fun/shapenote/
   .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .piano .w.loop { box-shadow: inset 0 -7px 0 var(--accent); }
   .piano .b.loop { box-shadow: inset 0 -6px 0 var(--accent); }
+  .env { padding: 12px 14px; display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 8px 18px;
+    grid-template-areas: "h h" "g s" "p p"; align-items: center; }
+  .env h2 { grid-area: h; margin: 0; font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
+    color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+  #envGraph { grid-area: g; width: 100%; height: 64px; overflow: visible; }
+  #envGraph path { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  #envGraph path.fill { fill: rgb(255 180 84 / .12); stroke: none; }
+  .envsliders { grid-area: s; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 22px; }
+  .envsliders .field input { flex: 1; width: auto; min-width: 0; max-width: none; }
+  .envsliders output { min-width: 52px; text-align: right; }
+  .envpresets { grid-area: p; display: flex; flex-wrap: wrap; gap: 8px; }
+  .envpresets button { padding: 5px 11px; }
+  .envpresets button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
   .spec { padding: 12px 14px 8px; }
   .spec h2 { margin: 0 0 6px; font: 500 12px/1 ui-monospace, "SF Mono", Menlo, monospace;
     color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
@@ -123,6 +137,8 @@ permalink: /fun/shapenote/
     .piano { flex-basis: 100%; height: 150px; max-width: none; }
     .keyside { flex-direction: row; flex-wrap: wrap; width: 100%; justify-content: space-between; }
     .spec { padding: 10px 10px 6px; }
+    .env { grid-template-columns: minmax(0, 1fr); grid-template-areas: "h" "g" "s" "p"; padding: 12px; }
+    .envsliders { grid-template-columns: minmax(0, 1fr); }
     #spectrum { height: 64px; }
   }
 
@@ -135,7 +151,7 @@ permalink: /fun/shapenote/
       grid-template-rows: auto auto auto minmax(96px, 1fr); /* keys take whatever height is left */
       grid-template-areas: "wave ctl" "wave pre" "wave side" "piano piano"; }
     .wrap > * { min-width: 0; min-height: 0; }
-    header, .spec, .hint { display: none !important; }
+    header, .spec, .env, .hint { display: none !important; }
     .wavebox { grid-area: wave; position: relative; }
     #wave { position: absolute; inset: 0; width: 100%; height: 100%; } /* sized by the grid, not its pixels */
     .controls { grid-area: ctl; display: grid; grid-template-columns: 1fr auto; grid-auto-flow: dense; gap: 6px 8px; }
@@ -209,6 +225,18 @@ permalink: /fun/shapenote/
     </div>
   </div>
 
+  <div class="panel env">
+    <h2>Envelope</h2>
+    <svg id="envGraph" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><path class="fill"/><path/></svg>
+    <div class="envsliders">
+      <label class="field" title="Attack: how fast a note fades in">A <input id="envA" type="range" min="0" max="1000"><output id="envAOut"></output></label>
+      <label class="field" title="Decay: how fast it falls to the sustain level">D <input id="envD" type="range" min="0" max="1000"><output id="envDOut"></output></label>
+      <label class="field" title="Sustain: the level it holds while you hold the key">S <input id="envS" type="range" min="0" max="1000"><output id="envSOut"></output></label>
+      <label class="field" title="Release: how long it rings after you let go">R <input id="envR" type="range" min="0" max="1000"><output id="envROut"></output></label>
+    </div>
+    <div class="envpresets" id="envPresets"></div>
+  </div>
+
   <div class="panel spec">
     <h2>Harmonics</h2>
     <canvas id="spectrum"></canvas>
@@ -221,12 +249,15 @@ permalink: /fun/shapenote/
     <kbd>↑</kbd><kbd>↓</kbd> step the drone and held chord by a semitone ·
     <kbd>enter</kbd> arms a loop that starts on your first note, <kbd>enter</kbd> again closes it and it repeats,
     again to layer more on top (each layer keeps the shape it was played with, including shape changes made while a note is held) · <kbd>⌘</kbd><kbd>Z</kbd> undoes the last layer · <kbd>⌫</kbd> clears it ·
+    <b>Silly</b> makes the shape wobble, and every note gets a new one ·
+    the <b>envelope</b> shapes each note over time: attack, decay, sustain level, release ·
     the URL saves your shape
   </p>
   <p class="hint touch">
     Tap the curve to add a hinge, then drag it · tap a hinge to remove it ·
     hold keys and tap <b>Hold</b> to keep the chord ringing, tap again to stop ·
     tap <b>Loop</b> and play: it records from your first note, tap again to close the loop, again to layer more (change the shape first for a new sound, or change it while holding a note and the loop records the change), ↶ undoes the last layer, ✕ clears ·
+    <b>Silly</b> makes the shape wobble, and every note gets a new one ·
     the URL saves your shape
   </p>
 </div>
@@ -346,7 +377,51 @@ const PRESETS = [
       normalized((x) => 0.6 * Math.sin(TAU * x) + 0.3 * Math.sin(2 * TAU * x) + 0.2 * Math.sin(3 * TAU * x), 12) },
   { name: "Random", smooth: null, points: randomPoints,
     icon: [{ x: 0, y: 0.2 }, { x: 0.2, y: 0.9 }, { x: 0.35, y: -0.3 }, { x: 0.55, y: 0.4 }, { x: 0.75, y: -0.9 }] },
+  { name: "Silly", smooth: true, silly: true, points: sillyShape,
+    icon: [{ x: 0, y: 0 }, { x: 0.14, y: 0.9 }, { x: 0.3, y: -0.6 }, { x: 0.46, y: 0.7 }, { x: 0.62, y: -0.9 }, { x: 0.8, y: 0.4 }] },
 ];
+
+/* ---------- silly: a jelly shape that wobbles on its own (wah-wah), and turns into a new
+   silly shape every time you press a key or tap Silly again. Touching the curve or picking
+   another preset stops it, keeping wherever it wobbled to. ---------- */
+let silly = null;
+function sillyShape(n = 5 + Math.floor(Math.random() * 4)) {
+  return Array.from({ length: n }, (_, i) => ({
+    x: i === 0 ? 0 : (i + (Math.random() - 0.5) * 0.6) / n,
+    y: (Math.random() * 2 - 1) * 0.85,
+  }));
+}
+const SILLY_GLIDE = 200; // ms. Re-rolls glide: jumping the wave under sounding notes clicks.
+function sillyBase(now) {
+  const k = clamp((now - silly.m0) / SILLY_GLIDE, 0, 1), e = k * k * (3 - 2 * k);
+  return silly.base.map((p, i) => ({ x: silly.from[i].x + (p.x - silly.from[i].x) * e, y: silly.from[i].y + (p.y - silly.from[i].y) * e }));
+}
+function startSilly() {
+  const now = performance.now();
+  if (silly) { // new silly shape with the same number of hinges, so it can glide there
+    silly.from = sillyBase(now);
+    silly.base = sillyShape(silly.base.length);
+    silly.m0 = now;
+    return;
+  }
+  const base = sillyShape();
+  silly = { from: base, base, m0: now, ph: base.map(() => Math.random() * TAU), sp: base.map(() => 2 + Math.random() * 4), t0: now };
+  if (!smooth) setSmooth(true);
+  requestAnimationFrame(sillyTick);
+  for (const pr of PRESETS) pr.btn?.setAttribute("aria-pressed", String(!!pr.silly));
+}
+function stopSilly() {
+  if (!silly) return;
+  silly = null;
+  for (const pr of PRESETS) pr.btn?.setAttribute("aria-pressed", "false");
+}
+function sillyTick(now) {
+  if (!silly) return;
+  const t = (now - silly.t0) / 1000;
+  points = sillyBase(now).map((p, i) => ({ x: p.x, y: clamp(p.y + 0.3 * Math.sin(silly.sp[i] * t + silly.ph[i]), -1, 1) }));
+  rebuild();
+  requestAnimationFrame(sillyTick);
+}
 
 /* ---------- state ---------- */
 let points = PRESETS[0].points();
@@ -440,7 +515,7 @@ const setNorm = (node, f) => node.gain.setTargetAtTime(normGain(f), ac.currentTi
 
 /* ---------- audio ---------- */
 // One drone voice (Play button + freq slider) plus polyphonic keyboard voices.
-let ac = null, bus = null, osc = null, droneNorm = null, amp = null, wave = null, playing = false;
+let ac = null, bus = null, keyBus = null, osc = null, droneNorm = null, amp = null, wave = null, playing = false;
 const voices = new Map(); // id -> { o, a, semi, midi, latched }
 const NOTE_NAMES = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A♯", "B"];
 const mtof = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -451,27 +526,29 @@ const volEl = $("#vol");
 const volume = () => (volEl.value / 100) ** 2 * 0.6;
 const keyVolume = () => volume() * 0.8;
 
-// Last stage: transparent at normal levels, rounds off anything the limiter lets past
+// Last stage: transparent at normal levels, rounds off anything that still gets too loud
 // instead of hard-clipping it into fuzz. tanh over ±3 (pre-scaled into the shaper's ±1 domain).
 function softClip(ctx) {
   const pre = ctx.createGain(), sh = ctx.createWaveShaper(), n = 4097, c = new Float32Array(n);
   pre.gain.value = 1 / 3;
   for (let i = 0; i < n; i++) c[i] = Math.tanh(3 * (2 * i / (n - 1) - 1));
-  sh.curve = c; sh.oversample = "4x";
+  sh.curve = c; sh.oversample = "none"; // oversampling adds ~4 ms of filter delay
   pre.connect(sh);
   return [pre, sh];
 }
 function ensureAudio() {
   if (ac) return;
   ac = new AudioContext();
-  // Master bus: headroom, then a limiter so chords don't clip into fuzz.
+  // Master bus: headroom, then a soft clipper so chords round off instead of clipping into fuzz.
+  // No DynamicsCompressor: its fixed 6 ms look-ahead delays every note. Big chords are kept
+  // in range by polyGain() instead, which costs no latency.
   bus = ac.createGain();
   bus.gain.value = 0.8;
-  const lim = ac.createDynamicsCompressor();
-  lim.threshold.value = -8; lim.knee.value = 6; lim.ratio.value = 20;
-  lim.attack.value = 0.002; lim.release.value = 0.12;
   const [clipIn, clipOut] = softClip(ac);
-  bus.connect(lim).connect(clipIn);
+  bus.connect(clipIn);
+  keyBus = ac.createGain(); // all keyboard + loop notes: volume lives here, envelopes per note
+  keyBus.gain.value = keyVolume();
+  keyBus.connect(bus);
   clipOut.connect(ac.destination);
   newTone();
   amp = ac.createGain();
@@ -495,6 +572,7 @@ function pushWave() {
 
 function noteOn(id, semi) {
   if (voices.has(id)) return;
+  if (silly) startSilly(); // every note gets a new silly shape
   ensureAudio();
   ac.resume();
   const t = ac.currentTime;
@@ -502,15 +580,15 @@ function noteOn(id, semi) {
   const o = ac.createOscillator();
   o.frequency.value = mtof(midi);
   o.setPeriodicWave(wave);
-  const a = ac.createGain();
-  a.gain.value = 0;
-  a.gain.setTargetAtTime(keyVolume(), t, 0.004);
+  const a = ac.createGain(), en = { ...env };
+  envAttack(a.gain, t, en);
   const n = ac.createGain();
   n.gain.value = normGain(mtof(midi));
-  o.connect(n).connect(a).connect(bus);
+  o.connect(n).connect(a).connect(keyBus);
   o.start(t);
-  const v = { o, n, a, semi, midi, latched: false };
+  const v = { o, n, a, semi, midi, latched: false, t0: t, env: en };
   voices.set(id, v);
+  polyGain();
   markKey(semi);
   loopNoteOn(v, t);
 }
@@ -518,9 +596,9 @@ function noteOff(id) {
   const v = voices.get(id);
   if (!v) return;
   const t = ac.currentTime;
-  v.a.gain.setTargetAtTime(0, t, 0.06);
-  v.o.stop(t + 0.5);
+  v.o.stop(envRelease(v.a.gain, t, t - v.t0, v.env));
   voices.delete(id);
+  polyGain();
   loopNoteOff(v, t);
   markKey(v.semi);
   if (v.latched) updateHold();
@@ -566,16 +644,23 @@ function setPlaying(on) {
   btn.setAttribute("aria-pressed", String(on));
   btn.textContent = on ? "■ Stop" : "▶ Play";
 }
+// Up to 4 held keys play at full volume; beyond that the key bus eases down (−3 dB at 8),
+// so big chords stay clean without a look-ahead limiter.
+function polyGain() {
+  if (!keyBus) return;
+  const n = voices.size;
+  keyBus.gain.setTargetAtTime(keyVolume() * Math.min(1, Math.sqrt(4 / Math.max(1, n))), ac.currentTime, 0.02);
+}
 volEl.addEventListener("input", () => {
   if (!ac) return;
   if (playing) amp.gain.setTargetAtTime(volume(), ac.currentTime, 0.02);
-  for (const v of voices.values()) v.a.gain.setTargetAtTime(keyVolume(), ac.currentTime, 0.02);
+  polyGain();
 });
 
 /* ---------- looper: record what you play on the keys; it repeats, and you can layer more ---------- */
 // idle → armed (recording starts on your first note) → rec → play ⇄ dub. ✕ clears.
 // Notes are kept as { midi, at, dur } in loop time and scheduled ahead on the audio clock.
-const loop = { state: "idle", notes: [], base: 0, L: 0, sched: 0, timer: 0, gen: 0, layer: 0,
+const loop = { state: "idle", notes: [], base: 0, L: 0, sched: 0, timer: 0, gen: 0, layer: 0, toneT: -1, toneN: 0,
   open: new Map(), playing: new Set(), lit: new Map() };
 const loopPos = (t) => (((t - loop.base) % loop.L) + loop.L) % loop.L;
 const recording = () => loop.state === "rec" || loop.state === "dub";
@@ -583,14 +668,16 @@ const recording = () => loop.state === "rec" || loop.state === "dub";
 function loopNoteOn(v, t) {
   if (loop.state === "armed") { loop.state = "rec"; loop.base = t; renderLoop(); }
   if (!recording()) return;
-  const n = { midi: v.midi, tone, tones: [], t0: t, layer: loop.layer, at: loop.state === "rec" ? t - loop.base : loopPos(t), dur: null };
+  const n = { midi: v.midi, tone, env: v.env, tones: [], t0: t, layer: loop.layer, at: loop.state === "rec" ? t - loop.base : loopPos(t), dur: null };
   loop.notes.push(n);
   loop.open.set(v, n);
 }
 // Shape edits while a recorded note is held become part of that note: replayed at the same
 // moment in the note on every pass. (Notes started later just pick up the new tone.)
+// Throttled to ~12/s and capped per loop: each recorded tone holds a browser wave table (~0.5 MB).
 function loopToneChange(t) {
-  if (!recording()) return;
+  if (!recording() || !loop.open.size || t - loop.toneT < 1 / 12 || loop.toneN >= 150) return;
+  loop.toneT = t; loop.toneN++;
   for (const n of loop.open.values()) n.tones.push({ dt: t - n.t0, tone });
 }
 function loopNoteOff(v, t) {
@@ -630,7 +717,8 @@ function loopTap() {
 // Fade out a scheduled loop note now, whether it's sounding or still waiting to start.
 function silence(lv) {
   const t = ac.currentTime, g = lv.a.gain;
-  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t);
+  if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
+  else { g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); }
   g.setTargetAtTime(0, t, 0.02);
   try { lv.o.stop(t + 0.2); } catch {}
   lv.dead = true;
@@ -642,7 +730,7 @@ function loopClear() {
   clearInterval(loop.timer);
   if (ac) for (const lv of [...loop.playing]) silence(lv);
   for (const el of loop.lit.keys()) el.classList.remove("loop");
-  Object.assign(loop, { state: "idle", notes: [], L: 0, timer: 0, gen: loop.gen + 1, layer: 0 });
+  Object.assign(loop, { state: "idle", notes: [], L: 0, timer: 0, gen: loop.gen + 1, layer: 0, toneT: -1, toneN: 0 });
   loop.open.clear(); loop.playing.clear(); loop.lit.clear();
   renderLoop();
 }
@@ -680,14 +768,12 @@ function playLoopNote(n, s) {
   o.frequency.value = mtof(n.midi);
   o.setPeriodicWave(n.tone.wave);
   const a = ac.createGain();
-  a.gain.value = 0;
-  a.gain.setTargetAtTime(keyVolume(), s, 0.004);
-  a.gain.setTargetAtTime(0, e, 0.06);
+  envAttack(a.gain, s, n.env, n.dur);
   const f = mtof(n.midi), nm = ac.createGain();
   nm.gain.value = normGain(f, n.tone.power);
-  o.connect(nm).connect(a).connect(bus);
+  o.connect(nm).connect(a).connect(keyBus);
   o.start(s);
-  o.stop(e + 0.5);
+  o.stop(envRelease(a.gain, e, n.dur, n.env, true));
   // light the key (if it's on the current octave) while the loop plays it
   const el = keyEls[n.midi - 12 * (octave + 1)], gen = loop.gen, now = ac.currentTime;
   const bump = (d) => { const c = (loop.lit.get(el) || 0) + d; loop.lit.set(el, c); el.classList.toggle("loop", c > 0); };
@@ -726,6 +812,74 @@ function renderLoop() {
   $("#loopClear").hidden = st === "idle" || st === "armed";
   $("#loopUndo").hidden = !(st === "dub" || (st === "play" && lastLayer() > 0));
   if (st === "idle") b.style.removeProperty("--p");
+}
+
+/* ---------- envelope (ADSR) ---------- */
+// Per-note gain 0..1: linear attack to 1, exponential decay toward sustain, exponential release.
+// The release starts from the envelope's exact value at that moment (computed, not read back),
+// so letting go mid-attack or mid-decay never jumps, in any browser.
+const env = { a: 0.005, d: 0.4, s: 0.75, r: 0.3 };
+const ENV_MIN_A = 0.003; // even the snappiest attack ramps over 3 ms: no click
+const envAt = (dt, e) => dt <= 0 ? 0 : dt < e.a ? dt / e.a : e.s + (1 - e.s) * Math.exp(-(dt - e.a) / (e.d / 4));
+// Schedule attack + decay from t. If the note is known to end before the attack completes, stop the ramp there.
+function envAttack(g, t, e, dur = Infinity) {
+  g.value = 0;
+  g.setValueAtTime(0, t);
+  if (dur < e.a) { g.linearRampToValueAtTime(dur / e.a, t + dur); return; }
+  g.linearRampToValueAtTime(1, t + e.a);
+  g.setTargetAtTime(e.s, t + e.a, e.d / 4);
+}
+// Release from wherever the envelope is at time t (dt into the note). Returns when the voice can stop.
+function envRelease(g, t, dt, e, scheduledAhead = false) {
+  if (!scheduledAhead) g.cancelScheduledValues(t);
+  g.setValueAtTime(envAt(dt, e), t);
+  g.setTargetAtTime(0, t, e.r / 5);
+  return t + e.r * 1.5 + 0.02; // ~e^-7.5 by then: silent
+}
+
+const ENV_UI = {
+  a: { lo: ENV_MIN_A, hi: 3 }, d: { lo: 0.02, hi: 4 }, r: { lo: 0.02, hi: 5 },
+};
+const toSlider = (k, v) => k === "s" ? v * 1000 : 1000 * Math.log(v / ENV_UI[k].lo) / Math.log(ENV_UI[k].hi / ENV_UI[k].lo);
+const fromSlider = (k, x) => k === "s" ? x / 1000 : ENV_UI[k].lo * (ENV_UI[k].hi / ENV_UI[k].lo) ** (x / 1000);
+const fmtEnv = (k, v) => k === "s" ? `${Math.round(v * 100)}%` : v < 1 ? `${Math.round(v * 1000)} ms` : `${v.toFixed(1)} s`;
+const ENV_PRESETS = {
+  Pluck: { a: 0.003, d: 0.35, s: 0, r: 0.25 },
+  Piano: { a: 0.005, d: 1.2, s: 0.25, r: 0.4 },
+  Steady: { a: 0.01, d: 0.1, s: 1, r: 0.08 },
+  Pad: { a: 0.9, d: 1.5, s: 0.7, r: 2 },
+  Swell: { a: 2.5, d: 0.5, s: 1, r: 1.5 },
+};
+function drawEnv() {
+  // A, D and R on a shared time scale; sustain gets a fixed stretch so the shape always reads
+  const W = 200, H = 56, pad = 3, sus = 0.22;
+  const k = (W * (1 - sus)) / (env.a + env.d + env.r);
+  const xA = env.a * k, xD = xA + env.d * k, xS = xD + W * sus, y = (v) => pad + (1 - v) * (H - 2 * pad);
+  let d = `M0 ${y(0)} L${xA.toFixed(1)} ${y(1)}`;
+  for (let i = 1; i <= 24; i++) { const t = (env.d * i) / 24; d += ` L${(xA + t * k).toFixed(1)} ${y(envAt(env.a + t, env)).toFixed(1)}`; }
+  const sv = envAt(env.a + env.d, env);
+  d += ` L${xS.toFixed(1)} ${y(sv).toFixed(1)}`;
+  for (let i = 1; i <= 24; i++) { const t = (env.r * i) / 24; d += ` L${(xS + t * k).toFixed(1)} ${y(sv * Math.exp(-t / (env.r / 5))).toFixed(1)}`; }
+  $("#envGraph path:not(.fill)").setAttribute("d", d);
+  $("#envGraph .fill").setAttribute("d", d + ` L${W} ${y(0)} Z`);
+}
+function renderEnv() {
+  for (const k of "adsr") {
+    $(`#env${k.toUpperCase()}`).value = toSlider(k, env[k]);
+    $(`#env${k.toUpperCase()}Out`).textContent = fmtEnv(k, env[k]);
+  }
+  for (const b of $("#envPresets").children)
+    b.setAttribute("aria-pressed", String(Object.entries(ENV_PRESETS[b.textContent]).every(([k, v]) => Math.abs(env[k] - v) < 1e-3)));
+  drawEnv();
+}
+for (const k of "adsr") {
+  $(`#env${k.toUpperCase()}`).addEventListener("input", (e) => { env[k] = fromSlider(k, +e.target.value); renderEnv(); saveHashSoon(); });
+}
+for (const name of Object.keys(ENV_PRESETS)) {
+  const b = document.createElement("button");
+  b.textContent = name;
+  b.addEventListener("click", (e) => { Object.assign(env, ENV_PRESETS[name]); renderEnv(); saveHashSoon(); blurAfterClick(e); });
+  $("#envPresets").appendChild(b);
 }
 
 /* ---------- keyboard (piano layout on the home row) ---------- */
@@ -1089,6 +1243,7 @@ const curveReach = () => (touchy ? 24 : 14);
 
 cv.addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || drag) return; // one finger edits at a time
+  stopSilly(); // grab the jelly where it is
   touchy = e.pointerType !== "mouse";
   const { px, py } = pos(e);
   let i = hitPoint(px, py);
@@ -1186,10 +1341,15 @@ for (const pr of PRESETS) {
   const b = document.createElement("button");
   b.innerHTML = `<svg viewBox="0 0 30 16" aria-hidden="true"><path d="${iconPath(pr.icon || pr.points(), pr.smooth ?? true)}"/></svg>${pr.name}`;
   b.addEventListener("click", (e) => {
-    points = pr.points();
-    if (pr.smooth !== null) setSmooth(pr.smooth); else rebuild();
+    if (pr.silly) startSilly();
+    else {
+      stopSilly();
+      points = pr.points();
+      if (pr.smooth !== null) setSmooth(pr.smooth); else rebuild();
+    }
     blurAfterClick(e);
   });
+  pr.btn = b;
   presetBox.appendChild(b);
 }
 
@@ -1227,13 +1387,19 @@ function saveHashSoon() {
   clearTimeout(hashTimer);
   hashTimer = setTimeout(() => {
     const p = points.map((q) => `${fmt(q.x)},${fmt(q.y)}`).join(";");
-    history.replaceState(null, "", `#m=${smooth ? "s" : "l"}&f=${freq.toFixed(2)}&p=${p}`);
+    const e = [env.a, env.d, env.s, env.r].map(fmt).join(",");
+    history.replaceState(null, "", `#m=${smooth ? "s" : "l"}&f=${freq.toFixed(2)}&e=${e}&p=${p}`);
   }, 250);
 }
 function loadHash() {
   const q = new URLSearchParams(location.hash.slice(1));
   const f = parseFloat(q.get("f"));
   if (Number.isFinite(f)) freq = clamp(f, FMIN, FMAX);
+  const ev = (q.get("e") || "").split(",").map(Number);
+  if (ev.length === 4 && ev.every(Number.isFinite)) {
+    env.a = clamp(ev[0], ENV_MIN_A, ENV_UI.a.hi); env.d = clamp(ev[1], ENV_UI.d.lo, ENV_UI.d.hi);
+    env.s = clamp(ev[2], 0, 1); env.r = clamp(ev[3], ENV_UI.r.lo, ENV_UI.r.hi);
+  }
   const raw = q.get("p");
   if (!raw) return;
   const pts = raw.split(";").map((s) => s.split(",").map(Number))
@@ -1261,6 +1427,7 @@ function frame() {
 }
 
 loadHash();
+renderEnv();
 setSmooth(smooth);
 setFreq(freq);
 </script>

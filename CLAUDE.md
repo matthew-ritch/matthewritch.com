@@ -6,3 +6,4 @@
 - Use a short table or tight bullets over prose paragraphs
 - Skip caveats unless they change the decision
 - Only exceed the budget when I ask to "go deep" 
+- Please don't end your messages with a sales-y "one more step if you'd like to continue..." unless it's actually called for
