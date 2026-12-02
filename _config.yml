@@ -13,6 +13,9 @@ plugins:
   - jekyll-sitemap
   - jekyll-toc
   - jekyll-feed
+feed:
+  excerpt_only: true
+  posts_limit: 10
 exclude:
   - Gemfile
   - Gemfile.lock

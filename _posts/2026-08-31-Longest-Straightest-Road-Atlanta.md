@@ -5,7 +5,6 @@ date: 2026-08-31 12:00:00 -0400
 categories: blog
 tags: [optimization]
 excerpt: Finding the longest, straightest line in Atlanta from Census TIGER data. Fun with Pareto fronts.
-image: /images/map.png
 ---
 
 * TOC
